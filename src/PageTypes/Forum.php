@@ -52,6 +52,13 @@ class Forum extends Page
      */
     private static $default_avatar_url = "https://placehold.co/240";
 
+    /**
+     * The width (in pixels) used for uploaded avatars and Gravatar images.
+     *
+     * @var int
+     */
+    private static $avatar_size = 240;
+
     private static $db = [
         "Abstract" => "Text",
         "CanPostType" => "Enum('Inherit, Anyone, LoggedInUsers, OnlyTheseUsers, NoOne', 'Inherit')",
