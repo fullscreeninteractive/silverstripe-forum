@@ -70,6 +70,39 @@ class ForumHolderTest extends FunctionalTest
         $this->assertEquals($forumHolder->Forums()->First()->Title, "Forum Without Category");
     }
 
+    public function testGetMemberGroupUsesConfiguredCode()
+    {
+        $existing = ForumHolder::getMemberGroup(false);
+        $this->assertNotNull($existing, 'Fixture forum-members group is found');
+        $this->assertEquals('forum-members', $existing->Code);
+
+        ForumHolder::config()->set('member_group_code', 'community');
+        ForumHolder::config()->set('member_group_title', 'Community');
+
+        $this->assertNull(ForumHolder::getMemberGroup(false), 'Group is not created when $create is false');
+
+        $group = ForumHolder::getMemberGroup();
+        $this->assertNotNull($group);
+        $this->assertEquals('community', $group->Code);
+        $this->assertEquals('Community', $group->Title);
+        $this->assertEquals($group->ID, ForumHolder::getMemberGroup()->ID, 'Group is only created once');
+    }
+
+    public function testLatestMembersUsesConfiguredGroup()
+    {
+        $fh = $this->objFromFixture(ForumHolder::class, "fh");
+
+        ForumHolder::config()->set('member_group_code', 'community');
+        ForumHolder::config()->set('member_group_title', 'Community');
+        $this->assertEquals(0, $fh->getLatestMembers()->count(), 'No members without the group');
+
+        $group = ForumHolder::getMemberGroup();
+        $member = $this->objFromFixture(Member::class, 'test1');
+        $group->Members()->add($member);
+
+        $this->assertEquals([$member->ID], $fh->getLatestMembers()->column('ID'));
+    }
+
     /**
      * Hiding a forum from site menus should not remove it from the forum list.
      */

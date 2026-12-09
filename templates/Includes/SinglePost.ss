@@ -33,13 +33,23 @@
         <% end_if %>
         </p>
 
-        <% if $EditLink || $DeleteLink %>
+        <% if $EditURL || $DeleteURL || $MarkAsSpamURL || $BanURL || $GhostURL %>
             <div class="forum__post-modifiers">
-                {$EditLink}
-                {$DeleteLink}
-                {$MarkAsSpamLink}
-                {$BanLink}
-                {$GhostLink}
+                <% if $EditURL %>
+                    <a href="$EditURL" class="editPostLink"><%t Post.EDIT "Edit" %></a>
+                <% end_if %>
+                <% if $DeleteURL %>
+                    <a href="$DeleteURL" class="deleteLink<% if $isFirstPost %> firstPost<% end_if %>"><%t Post.DELETE "Delete" %></a>
+                <% end_if %>
+                <% if $MarkAsSpamURL %>
+                    <a href="$MarkAsSpamURL" class="markAsSpamLink<% if $isFirstPost %> firstPost<% end_if %>" rel="$ID"><%t Post.MARKASSPAM "Mark as Spam" %></a>
+                <% end_if %>
+                <% if $BanURL %>
+                    <a href="$BanURL" class="banLink" rel="$AuthorID"><%t Post.BANUSER "Ban User" %></a>
+                <% end_if %>
+                <% if $GhostURL %>
+                    <a href="$GhostURL" class="ghostLink" rel="$AuthorID"><%t Post.GHOSTUSER "Ghost User" %></a>
+                <% end_if %>
             </div>
         <% end_if %>
 
