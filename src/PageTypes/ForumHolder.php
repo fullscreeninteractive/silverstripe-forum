@@ -333,7 +333,6 @@ class ForumHolder extends Page
                         ->filter([
                             'CategoryID' => $category->ID,
                             'ParentID' => $holder->ID,
-                            'ShowInMenus' => 1
                         ])
                         ->filterByCallback(function ($forum) {
                             return $forum->canView();
@@ -346,7 +345,6 @@ class ForumHolder extends Page
         return Forum::get()
             ->filter([
                 'ParentID' => $this->ID,
-                'ShowInMenus' => 1
             ])
             ->filterByCallback(function ($forum) {
                 return $forum->canView();

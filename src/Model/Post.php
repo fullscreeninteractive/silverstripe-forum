@@ -77,7 +77,7 @@ class Post extends DataObject
         }
 
         if ($this->Author()->ForumStatus != 'Normal') {
-            if ($this->AuthorID != $member->ID || $member->ForumStatus != 'Ghost') {
+            if (!$member || $this->AuthorID != $member->ID || $member->ForumStatus != 'Ghost') {
                 return false;
             }
         }

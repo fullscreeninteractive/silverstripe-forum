@@ -258,3 +258,13 @@
   line-height: 1.5;
   overflow-x: auto;
 }
+
+/* Prevent long code blocks and URLs in posts from breaking the layout */
+.forum__post-type {
+  overflow-wrap: anywhere;
+}
+
+.forum__post-type pre {
+  max-height: 600px;
+  overflow: auto;
+}
