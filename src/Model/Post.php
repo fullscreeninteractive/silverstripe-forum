@@ -33,9 +33,18 @@ class Post extends DataObject
      */
     private static string $post_content_parser = MarkdownParser::class;
 
+    /**
+     * Record the IP address of the poster when a post is created. The address
+     * is only shown to forum moderators and admins.
+     *
+     * @config
+     */
+    private static bool $log_ip_address = true;
+
     private static array $db = [
         "Content" => "Text",
         "Status" => "Enum('Awaiting, Moderated, Rejected, Archived', 'Moderated')",
+        "IPAddress" => "Varchar(45)",
     ];
 
     private static array $casting = [
@@ -66,6 +75,42 @@ class Post extends DataObject
         "Thread.Title" => "Thread",
         "Forum.Title" => "Forum"
     ];
+
+    /**
+     * IP address of the current request, if there is one.
+     */
+    protected function getRequestIPAddress(): ?string
+    {
+        $controller = Controller::curr();
+        $request = $controller ? $controller->getRequest() : null;
+        $ip = $request ? $request->getIP() : null;
+
+        return $ip ? substr($ip, 0, 45) : null;
+    }
+
+    /**
+     * The poster's IP address, or null if the current member can't moderate
+     * this post's thread.
+     */
+    public function getVisibleIPAddress(): ?string
+    {
+        if (!$this->IPAddress || !$this->Thread()->canModerate()) {
+            return null;
+        }
+
+        return $this->IPAddress;
+    }
+
+    public function getCMSFields()
+    {
+        $fields = parent::getCMSFields();
+
+        if ($ipField = $fields->dataFieldByName('IPAddress')) {
+            $fields->replaceField('IPAddress', $ipField->performReadonlyTransformation());
+        }
+
+        return $fields;
+    }
 
     /**
      * Check if user can see the post
@@ -455,6 +500,10 @@ class Post extends DataObject
 
     protected function onBeforeWrite()
     {
+        if (!$this->isInDB() && !$this->IPAddress && static::config()->get('log_ip_address')) {
+            $this->IPAddress = $this->getRequestIPAddress();
+        }
+
         if ($this->isInDB() && $this->isChanged('ThreadID')) {
             $changed = $this->getChangedFields(['ThreadID']);
             if (isset($changed['ThreadID']['before'])) {

@@ -31,6 +31,10 @@
         <% if $Updated %>
             <strong class="forum__post-edited"><%t SinglePost_ss.LASTEDITED "Last edited:" %> $Updated.Long <%t SinglePost_ss.AT "" %> $Updated.Time</strong>
         <% end_if %>
+
+        <% if $VisibleIPAddress %>
+            <span class="forum__post-ip"><%t SinglePost_ss.IPADDRESS "IP address:" %> $VisibleIPAddress</span>
+        <% end_if %>
         </p>
 
         <% if $EditURL || $DeleteURL || $MarkAsSpamURL || $BanURL || $GhostURL %>

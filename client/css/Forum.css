@@ -268,3 +268,9 @@
   max-height: 600px;
   overflow: auto;
 }
+
+.forum__post-ip {
+  display: block;
+  font-size: 0.85em;
+  color: #6b7280;
+}

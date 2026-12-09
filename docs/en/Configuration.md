@@ -42,3 +42,14 @@ markup by overriding the template in your theme:
 The older `$EditLink`, `$DeleteLink` etc. methods still work and render
 `Includes/ForumPostLink.ss`. The list of current attachments on the post form
 renders `Includes/ForumCurrentAttachments.ss`.
+
+### Poster IP addresses
+
+The IP address of the poster is stored on each new post and shown to forum
+moderators and admins alongside the post (and read-only in the CMS). To stop
+recording IP addresses:
+
+```yaml
+FullscreenInteractive\SilverStripe\Forum\Model\Post:
+  log_ip_address: false
+```
