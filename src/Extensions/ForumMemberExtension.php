@@ -364,24 +364,33 @@ class ForumMemberExtension extends Extension
     public function getFormattedAvatar(): string
     {
         $default = Forum::config()->get('default_avatar_url');
+        $size = (int) Forum::config()->get('avatar_size') ?: 240;
 
         // if they have uploaded an image
         if ($this->owner->AvatarID) {
             $avatar = Image::get()->byID($this->owner->AvatarID);
 
-            if ($avatar) {
-                return $avatar->SetWidth(240)->URL;
+            if ($avatar && $avatar->exists()) {
+                return $avatar->ScaleMaxWidth($size)->URL;
             }
         }
 
         // If Gravatar is enabled, allow the selection of the type of default Gravatar.
         if ($holder = ForumHolder::get()->filter('AllowGravatars', 1)->first()) {
-            // If the GravatarType is one of the special types, then set it otherwise use the default image from above forummember_holder.gif
+            // If the GravatarType is one of the special types (mp, identicon,
+            // etc) use it, otherwise fall back to the configured default image.
             if ($holder->GravatarType) {
                 $default = $holder->GravatarType;
             }
 
-            return "http://www.gravatar.com/avatar/" . md5($this->owner->Email) . "?amp;size=240";
+            $hash = md5(strtolower(trim((string) $this->owner->Email)));
+            $params = ['s' => $size];
+
+            if ($default) {
+                $params['d'] = $default;
+            }
+
+            return 'https://www.gravatar.com/avatar/' . $hash . '?' . http_build_query($params);
         }
 
         return $default ?? "";

@@ -69,6 +69,20 @@ class PostTest extends FunctionalTest
         $this->assertTrue($postMember2->canDelete());
     }
 
+    public function testCanViewGhostedPostAsAnonymous()
+    {
+        $post = $this->objFromFixture(Post::class, 'Post18');
+        $author = $post->Author();
+        $author->ForumStatus = 'Ghost';
+        $author->write();
+
+        $this->logOut();
+        $this->assertFalse($post->canView());
+
+        // The ghosted author can still see their own post
+        $this->assertTrue($post->canView($author));
+    }
+
     public function testGetTitle()
     {
         $post = $this->objFromFixture(Post::class, 'Post1');

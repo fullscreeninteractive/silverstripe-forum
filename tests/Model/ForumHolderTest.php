@@ -103,6 +103,20 @@ class ForumHolderTest extends FunctionalTest
         $this->assertEquals([$member->ID], $fh->getLatestMembers()->column('ID'));
     }
 
+    /**
+     * Hiding a forum from site menus should not remove it from the forum list.
+     */
+    public function testForumsIncludesForumsHiddenFromMenus()
+    {
+        $forumHolder = $this->objFromFixture(ForumHolder::class, "fhNoCategories");
+        $forum = $this->objFromFixture(Forum::class, "forum5");
+        $forum->ShowInMenus = false;
+        $forum->write();
+
+        $this->assertEquals(1, $forumHolder->Forums()->Count());
+        $this->assertEquals("Forum Without Category", $forumHolder->Forums()->First()->Title);
+    }
+
     public function testGetNumPosts()
     {
         // test holder with posts
