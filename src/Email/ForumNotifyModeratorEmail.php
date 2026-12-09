@@ -17,6 +17,8 @@ class ForumNotifyModeratorEmail extends Email
 
     protected bool $startingThread = false;
 
+    protected bool $edited = false;
+
     public function setPost(Post $post): self
     {
         $this->post = $post;
@@ -36,6 +38,12 @@ class ForumNotifyModeratorEmail extends Email
     }
 
 
+    public function setEdited(bool $edited): self
+    {
+        $this->edited = $edited;
+        return $this;
+    }
+
     public function setModerator(Member $moderator): self
     {
         $this->moderator = $moderator;
@@ -47,17 +55,28 @@ class ForumNotifyModeratorEmail extends Email
     {
         if ($this->startingThread) {
             $this->setSubject(sprintf(
-                'New thread "%s" in forum [%s]', $this->thread->Title, $this->thread->Forum->Title
+                'New thread "%s" in forum [%s]',
+                $this->thread->Title,
+                $this->thread->Forum->Title
+            ));
+        } elseif ($this->edited) {
+            $this->setSubject(sprintf(
+                'Edited post "%s" in forum [%s]',
+                $this->post->Title,
+                $this->thread->Forum->Title
             ));
         } else {
             $this->setSubject(sprintf(
-                'New post "%s" in forum [%s]', $this->post->Title, $this->thread->Forum->Title
+                'New post "%s" in forum [%s]',
+                $this->post->Title,
+                $this->thread->Forum->Title
             ));
         }
 
         $this->setHTMLTemplate('email/ForumMember_NotifyModerator');
         $this->addData([
             'NewThread' => $this->startingThread,
+            'Edited' => $this->edited,
             'Moderator' => $this->moderator,
             'Author' => $this->post->Author(),
             'Forum' => $this,
