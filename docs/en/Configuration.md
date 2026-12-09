@@ -12,3 +12,33 @@ An example of options which are configurable in the CMS include
 * Viewers - set who can view this forum 
 * Posters - set who can post to this forum
 	
+## YAML configuration
+
+### Forum member group
+
+New registrations (and members who update their forum profile) are added to a
+group, which is also used for the "currently online" and "latest members" lists.
+By default this is a group with the code `forum-members`, created if it doesn't
+exist. To use a different group:
+
+```yaml
+FullscreenInteractive\SilverStripe\Forum\PageTypes\ForumHolder:
+  member_group_code: 'community'
+  member_group_title: 'Community'
+```
+
+Use `ForumHolder::getMemberGroup()` in your own code to look up the group.
+
+## Customising post action links
+
+`Includes/SinglePost.ss` builds the post action links (edit, delete, mark as
+spam, ban, ghost) itself from URL methods on `Post`, so you can change the
+markup by overriding the template in your theme:
+
+* `$EditURL`, `$DeleteURL`: null when the current member lacks permission
+* `$MarkAsSpamURL`, `$BanURL`, `$GhostURL`: null unless the member can moderate
+* `$ReplyURL`, `$ShowURL`
+
+The older `$EditLink`, `$DeleteLink` etc. methods still work and render
+`Includes/ForumPostLink.ss`. The list of current attachments on the post form
+renders `Includes/ForumCurrentAttachments.ss`.

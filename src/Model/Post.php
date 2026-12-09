@@ -189,20 +189,145 @@ class Post extends DataObject
     }
 
     /**
+     * URL to edit this post, or null if the current member cannot edit it.
+     */
+    public function EditURL(): ?string
+    {
+        if (!$this->canEdit()) {
+            return null;
+        }
+
+        return Controller::join_links($this->Link('edit'), $this->ID);
+    }
+
+    /**
+     * URL (including a CSRF token) to delete this post, or null if the
+     * current member cannot delete it.
+     */
+    public function DeleteURL(): ?string
+    {
+        if (!$this->canDelete()) {
+            return null;
+        }
+
+        $url = Controller::join_links($this->Link('deletePost'), $this->ID);
+
+        return SecurityToken::inst()->addToUrl($url);
+    }
+
+    /**
+     * URL to the reply form. Permission checking is handled on the actual URL.
+     */
+    public function ReplyURL(): string
+    {
+        return $this->Link('reply');
+    }
+
+    /**
+     * URL to this post within its thread.
+     */
+    public function ShowURL(): string
+    {
+        return $this->Link('show');
+    }
+
+    /**
+     * URL to mark this post as spam, or null if the current member cannot.
+     */
+    public function MarkAsSpamURL(): ?string
+    {
+        if (!$this->canModerateOthersPost()) {
+            return null;
+        }
+
+        return $this->getModerationURL('markasspam', $this->ID);
+    }
+
+    /**
+     * URL to ban the author of this post, or null if the current member cannot.
+     */
+    public function BanURL(): ?string
+    {
+        if (!$this->canModerateOthersPost()) {
+            return null;
+        }
+
+        return $this->getModerationURL('ban', $this->AuthorID);
+    }
+
+    /**
+     * URL to ghost the author of this post, or null if the current member
+     * cannot. Moderators and admins can't be ghosted.
+     */
+    public function GhostURL(): ?string
+    {
+        $member = Security::getCurrentUser();
+
+        if ($member && $member->ID === $this->AuthorID) {
+            return null;
+        }
+
+        $author = $this->Author();
+
+        if ($author->isModeratingForum($this->Forum()) || Permission::checkMember($author, 'ADMIN')) {
+            return null;
+        }
+
+        return $this->getModerationURL('ghost', $this->AuthorID);
+    }
+
+    /**
+     * URL (including a CSRF token) for a moderation action on the forum, or
+     * null if the current member cannot moderate this thread.
+     */
+    public function getModerationURL(string $action, int|string $id): ?string
+    {
+        if (!$this->Thread()->canModerate()) {
+            return null;
+        }
+
+        $link = Controller::join_links($this->Forum()->Link($action), $id);
+
+        return SecurityToken::inst()->addToUrl($link);
+    }
+
+    /**
+     * Whether there is a logged in member and this post isn't theirs.
+     */
+    protected function canModerateOthersPost(): bool
+    {
+        $member = Security::getCurrentUser();
+
+        return $member && $member->ID !== $this->AuthorID;
+    }
+
+    /**
+     * Render an action link using the Includes/ForumPostLink template.
+     *
+     * Templates should prefer building the markup themselves using the
+     * *URL() methods (e.g {@link EditURL()}); the *Link() methods are kept for
+     * backwards compatibility.
+     */
+    protected function renderActionLink(?string $url, string $class, string $label, $rel = null): ?DBHTMLText
+    {
+        if (!$url) {
+            return null;
+        }
+
+        return $this->customise([
+            'ActionURL' => $url,
+            'ActionClass' => $class,
+            'ActionLabel' => $label,
+            'ActionRel' => $rel,
+        ])->renderWith('Includes/ForumPostLink');
+    }
+
+    /**
      * Return a link to edit this post.
      */
     public function EditLink(): ?DBHTMLText
     {
-        if ($this->canEdit()) {
-            $url = Controller::join_links($this->Link('edit'), $this->ID);
-
-            return DBHTMLText::create_field(
-                'HTMLText',
-                sprintf('<a href="%s" class="editPostLink">%s</a>', $url, _t('Post.EDIT', 'Edit'))
-            );
-        }
-
-        return null;
+        return $this->renderActionLink($this->EditURL(), 'editPostLink', _t('Post.EDIT', 'Edit'));
     }
 
     /**
@@ -210,25 +335,12 @@ class Post extends DataObject
      *
      * If the member is an admin of this forum, (ADMIN permissions
      * or a moderator) then they can delete the post.
-     *
-     * @return string
      */
     public function DeleteLink(): ?DBHTMLText
     {
-        if ($this->canDelete()) {
-            $url = Controller::join_links($this->Link('deletePost'), $this->ID);
-            $token = SecurityToken::inst();
-            $url = $token->addToUrl($url);
+        $class = 'deleteLink' . ($this->isFirstPost() ? ' firstPost' : '');
 
-            $firstPost = ($this->isFirstPost()) ? ' firstPost' : '';
-
-            return DBHTMLText::create_field(
-                'HTMLText',
-                sprintf('<a class="deleteLink%s" href="%s">%s</a>', $firstPost, $url, _t('Post.DELETE', 'Delete'))
-            );
-        }
-
-        return null;
+        return $this->renderActionLink($this->DeleteURL(), $class, _t('Post.DELETE', 'Delete'));
     }
 
     /**
@@ -237,12 +349,7 @@ class Post extends DataObject
      */
     public function ReplyLink(): DBHTMLText
     {
-        $url = $this->Link('reply');
-
-        return DBHTMLText::create_field(
-            'HTMLText',
-            sprintf('<a href="%s" class="replyLink">%s</a>', $url, _t('Post.REPLYLINK', 'Post Reply'))
-        );
+        return $this->renderActionLink($this->ReplyURL(), 'replyLink', _t('Post.REPLYLINK', 'Post Reply'));
     }
 
     /**
@@ -250,75 +357,42 @@ class Post extends DataObject
      */
     public function ShowLink(): DBHTMLText
     {
-        $url = $this->Link('show');
-
-        return DBHTMLText::create_field(
-            'HTMLText',
-            sprintf('<a href="%s" class="showLink">%s</a>', $url, _t('Post.SHOWLINK', 'Show Thread'))
-        );
+        return $this->renderActionLink($this->ShowURL(), 'showLink', _t('Post.SHOWLINK', 'Show Thread'));
     }
-
 
     public function MarkAsSpamLink(): ?DBHTMLText
     {
-        $member = Security::getCurrentUser();
+        $class = 'markAsSpamLink' . ($this->isFirstPost() ? ' firstPost' : '');
 
-        if ($member && $member->ID !== $this->AuthorID) {
-            return $this->getModerationLink('markasspam', $this->ID, _t('Post.MARKASSPAM', 'Mark as Spam'), 'markAsSpamLink' . ($this->isFirstPost() ? ' firstPost' : ''));
-        }
-
-        return null;
+        return $this->renderActionLink(
+            $this->MarkAsSpamURL(),
+            $class,
+            _t('Post.MARKASSPAM', 'Mark as Spam'),
+            $this->ID
+        );
     }
-
-
 
     public function BanLink(): ?DBHTMLText
     {
-        $member = Security::getCurrentUser();
-
-        if ($member && $member->ID !== $this->AuthorID) {
-            return $this->getModerationLink('ban', $this->AuthorID, _t('Post.BANUSER', 'Ban User'), 'banLink');
-        }
-
-        return null;
+        return $this->renderActionLink($this->BanURL(), 'banLink', _t('Post.BANUSER', 'Ban User'), $this->AuthorID);
     }
-
 
     public function GhostLink(): ?DBHTMLText
     {
-        $member = Security::getCurrentUser();
-
-        if (!$member || $member->ID !== $this->AuthorID) {
-            // make sure author is not a moderator
-            $author = $this->Author();
-
-            if ($author->isModeratingForum($this->Forum()) || Permission::checkMember($author, 'ADMIN')) {
-                return null;
-            }
-
-            return $this->getModerationLink('ghost', $this->AuthorID, _t('Post.GHOSTUSER', 'Ghost User'), 'ghostLink');
-        }
-
-        return null;
+        return $this->renderActionLink(
+            $this->GhostURL(),
+            'ghostLink',
+            _t('Post.GHOSTUSER', 'Ghost User'),
+            $this->AuthorID
+        );
     }
 
-
+    /**
+     * @deprecated Use getModerationURL() and build the markup in a template.
+     */
     public function getModerationLink(string $action, string $id, string $label, string $class): ?DBHTMLText
     {
-        $thread = $this->Thread();
-
-        if (!$thread->canModerate()) {
-            return null;
-        }
-
-        $link = Controller::join_links($this->Forum()->Link($action), $id);
-        $token = SecurityToken::inst();
-        $link = $token->addToUrl($link);
-
-        return DBHTMLText::create_field(
-            'HTMLText',
-            sprintf('<a class="%s" href="%s" rel="%d">%s</a>', $class, $link, $id, $label)
-        );
+        return $this->renderActionLink($this->getModerationURL($action, $id), $class, $label, $id);
     }
 
     /**

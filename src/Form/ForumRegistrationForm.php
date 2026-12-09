@@ -8,7 +8,6 @@ use SilverStripe\Forms\FieldList;
 use SilverStripe\Forms\FormAction;
 use SilverStripe\Forms\LiteralField;
 use SilverStripe\Forms\HiddenField;
-use SilverStripe\Security\Group;
 use SilverStripe\Security\Member;
 
 class ForumRegistrationForm extends Form
@@ -71,14 +70,7 @@ class ForumRegistrationForm extends Form
      */
     public function doRegister($data, $form)
     {
-        $forumGroup = Group::get()->filter('Code', 'forum-members')->first();
-
-        if (!$forumGroup) {
-            $group = Group::create();
-            $group->Code = 'forum-members';
-            $group->Title = 'Forum Members';
-            $group->write();
-        }
+        $forumGroup = ForumHolder::getMemberGroup();
 
         if ($member = Member::get()->filter('Email', $data['Email'])->first()) {
             if ($member) {
@@ -118,7 +110,9 @@ class ForumRegistrationForm extends Form
         $member->write();
         $member->login();
 
-        $member->Groups()->add($forumGroup);
+        if ($forumGroup) {
+            $member->Groups()->add($forumGroup);
+        }
         $member->extend('onForumRegister', $this->request);
 
         if (isset($data['BackURL']) && $data['BackURL']) {

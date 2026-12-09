@@ -5,7 +5,7 @@ namespace FullscreenInteractive\SilverStripe\Forum\Form;
 use SilverStripe\Forms\FieldList;
 use SilverStripe\Forms\Form;
 use SilverStripe\Forms\FormAction;
-use SilverStripe\Security\Group;
+use FullscreenInteractive\SilverStripe\Forum\PageTypes\ForumHolder;
 use SilverStripe\Security\Member;
 use SilverStripe\Security\Security;
 
@@ -33,7 +33,7 @@ class ForumProfileForm extends Form
     public function doEditProfile($data, $form)
     {
         $member = Security::getCurrentUser();
-        $forumGroup = Group::get()->filter('Code', 'forum-members')->first();
+        $forumGroup = ForumHolder::getMemberGroup();
         $existingMember = Member::get()->filter([
             'Email:nocase' => $data['Email'],
             'ID:not' => $member->ID
@@ -69,7 +69,7 @@ class ForumProfileForm extends Form
         $form->saveInto($member);
         $member->write();
 
-        if (!$member->inGroup($forumGroup)) {
+        if ($forumGroup && !$member->inGroup($forumGroup)) {
             $forumGroup->Members()->add($member);
         }
 

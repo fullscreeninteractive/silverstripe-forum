@@ -141,6 +141,42 @@ class PostTest extends FunctionalTest
         );
     }
 
+    public function testActionURLs()
+    {
+        $post = $this->objFromFixture(Post::class, 'Post1');
+
+        $this->logOut();
+        $this->assertNull($post->EditURL());
+        $this->assertNull($post->DeleteURL());
+        $this->assertNull($post->MarkAsSpamURL());
+        $this->assertNull($post->BanURL());
+        $this->assertNull($post->GhostURL());
+        $this->assertStringContainsString('/reply/' . $post->ThreadID, $post->ReplyURL());
+        $this->assertStringContainsString('/show/' . $post->ThreadID, $post->ShowURL());
+
+        $this->logInAs($this->objFromFixture(Member::class, 'test1'));
+        $this->assertStringEndsWith('/edit/' . $post->ID, $post->EditURL());
+
+        $this->logInAs($this->objFromFixture(Member::class, 'moderator'));
+        $this->assertStringContainsString('/deletePost/' . $post->ID, $post->DeleteURL());
+        $this->assertStringContainsString('/markasspam/' . $post->ID, $post->MarkAsSpamURL());
+        $this->assertStringContainsString('/ban/' . $post->AuthorID, $post->BanURL());
+        $this->assertStringContainsString('/ghost/' . $post->AuthorID, $post->GhostURL());
+    }
+
+    public function testSinglePostTemplateRendersActionLinks()
+    {
+        $post = $this->objFromFixture(Post::class, 'Post1');
+        $this->logInAs($this->objFromFixture(Member::class, 'moderator'));
+
+        $html = (string) $post->renderWith('Includes/SinglePost');
+
+        $this->assertStringContainsString('class="deleteLink firstPost"', $html);
+        $this->assertStringContainsString('class="markAsSpamLink firstPost" rel="' . $post->ID . '"', $html);
+        $this->assertStringContainsString('class="banLink" rel="' . $post->AuthorID . '"', $html);
+        $this->assertStringContainsString('/deletePost/' . $post->ID, $html);
+    }
+
     public function testEditLink()
     {
         $post = $this->objFromFixture(Post::class, 'Post1');

@@ -17,6 +17,8 @@ use SilverStripe\Forms\HiddenField;
 use SilverStripe\Forms\LiteralField;
 use SilverStripe\Forms\TextareaField;
 use SilverStripe\Forms\TextField;
+use SilverStripe\Model\ArrayData;
+use SilverStripe\Model\List\ArrayList;
 use SilverStripe\Forms\Validation\RequiredFieldsValidator;
 use SilverStripe\Security\Security;
 use SilverStripe\Security\SecurityToken;
@@ -120,32 +122,21 @@ class PostMessageForm extends Form
         }
 
         if ($post->Attachments()->exists()) {
-            $attachments = sprintf(
-                "<div id=\"CurrentAttachments\"><h4>%s</h4><ul>",
-                _t('Forum.CURRENTATTACHMENTS', 'Current Attachments')
-            );
-
-            // An instance of the security token
             $token = SecurityToken::inst();
+            $attachments = ArrayList::create();
 
             foreach ($post->Attachments() as $attachment) {
                 // Generate a link properly, since it requires a security token
-                $attachmentLink = $this->controller->Link('deleteattachment', $attachment->ID);
-                $attachmentLink = $token->addToUrl($attachmentLink);
-
-                $attachments .= sprintf(
-                    "<li class='attachment-%d'>%s [<a href='%s' rel='%d' class='deleteAttachment'>%s</a>]</li>",
-                    $attachment->ID,
-                    $attachment->Name,
-                    $attachmentLink,
-                    $attachment->ID,
-                    _t('Forum.REMOVE', 'remove')
-                );
+                $attachments->push(ArrayData::create([
+                    'Attachment' => $attachment,
+                    'DeleteURL' => $token->addToUrl($this->controller->Link('deleteattachment', $attachment->ID)),
+                ]));
             }
 
-            $attachments .= "</ul></div>";
+            $html = ArrayData::create(['Attachments' => $attachments])
+                ->renderWith('Includes/ForumCurrentAttachments');
 
-            $this->fields->push(LiteralField::create('CurrentAttachments', $attachments));
+            $this->fields->push(LiteralField::create('CurrentAttachments', $html));
         }
 
         return $this;

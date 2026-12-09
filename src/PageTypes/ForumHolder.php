@@ -27,6 +27,17 @@ class ForumHolder extends Page
 
     private static string $avatars_folder = 'forum/avatars/';
 
+    /**
+     * Code of the {@link Group} that members are added to when they register
+     * or update their forum profile. The group is created if it is missing.
+     */
+    private static string $member_group_code = 'forum-members';
+
+    /**
+     * Title used when the member group needs to be created.
+     */
+    private static string $member_group_title = 'Forum Members';
+
     private static ?string $cms_icon_class = 'font-icon-p-alt-3';
 
     private static string $attachments_folder = 'forum/attachments/';
@@ -257,8 +268,34 @@ class ForumHolder extends Page
     }
 
     /**
+     * Return the {@link Group} forum members belong to, as configured by
+     * `ForumHolder.member_group_code`.
+     *
+     * @param bool $create Create the group if it does not exist yet.
+     */
+    public static function getMemberGroup(bool $create = true): ?Group
+    {
+        $code = static::config()->get('member_group_code');
+
+        if (!$code) {
+            return null;
+        }
+
+        $group = Group::get()->filter('Code', $code)->first();
+
+        if (!$group && $create) {
+            $group = Group::create();
+            $group->Title = static::config()->get('member_group_title') ?: $code;
+            $group->Code = $code;
+            $group->write();
+        }
+
+        return $group;
+    }
+
+    /**
      * Get a list of currently online users (last 15 minutes)
-     * that belong to the "forum-members" code {@link Group}.
+     * that belong to the forum member {@link Group}.
      */
     public function CurrentlyOnline()
     {
@@ -268,7 +305,7 @@ class ForumHolder extends Page
 
         $groupIDs = [];
 
-        if ($forumGroup = Group::get()->filter('Code', 'forum-members')->first()) {
+        if ($forumGroup = static::getMemberGroup(false)) {
             $groupIDs[] = $forumGroup->ID;
         }
 
@@ -291,15 +328,15 @@ class ForumHolder extends Page
      */
     public function getLatestMembers()
     {
-        $groupID = DB::query('SELECT "ID" FROM "Group" WHERE "Code" = \'forum-members\'')->value();
+        $group = static::getMemberGroup(false);
 
-            $latestMembers = Member::get()
-                ->leftJoin('Group_Members', '"Member"."ID" = "Group_Members"."MemberID"')
-                ->filter('GroupID', $groupID)
-                ->sort(['Created' => 'DESC'])
-                ->limit(20);
+        if (!$group) {
+            return Member::get()->filter('ID', 0);
+        }
 
-        return $latestMembers;
+        return $group->Members()
+            ->sort(['Created' => 'DESC'])
+            ->limit(20);
     }
 
     /**
