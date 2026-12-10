@@ -18,6 +18,15 @@ en:
     FORUMCREATED: 'Forum page created'
     FORUMHOLDERCREATED: 'ForumHolder page created'
     FORUMMONTHLYPOSTS: 'Forum Posts by Month'
+    FORUMTOPPOSTERS: 'Forum Top Posters by Month'
+    FORUMTOPPOSTERSDESCRIPTION: 'The members who posted the most in each month.'
+    REPORTMEMBER: Member
+    REPORTMONTH: Month
+    REPORTMONTHS: Months
+    REPORTPOSTERSPERMONTH: 'Posters per month'
+    REPORTPOSTS: Posts
+    REPORTRANK: Rank
+    UNKNOWNMEMBER: 'Unknown member'
     FORUMREPLYCONTENT: Content
     FORUMSIGNUPS: 'Forum Signups by Month'
     FORUMTHREADTITLE: 'Title'
@@ -43,6 +52,11 @@ en:
     READLOGGEDIN: 'Logged-in users'
     READNOONE: 'Nobody. Make Forum Read Only'
     REMOVE: remove
+    MARKFORUMREAD: 'Mark all topics as read'
+    UNREAD: New
+    PREVIEWHEADING: Preview
+    PREVIEWNOTE: 'This post has not been saved yet. Attachments need to be selected again before posting.'
+    PREVIEWPOST: Preview
     NEWTOPICRATELIMIT: 'New members can only start a limited number of topics each hour. Please try again later.'
     REPLYFORMPOST: Post
     RSSFORUM: 'Posts to the ''%s'' forum'
@@ -97,6 +111,7 @@ en:
     SELECT: Select
     TOPICS: Topics
   ForumHolder:
+    MARKALLREAD: 'Mark all forums as read'
     DESCRIPTION: 'Generic content page'
     MEMBERLIST: 'Forum member List'
     PLURALNAME: 'Forum Holders'
@@ -170,6 +185,15 @@ en:
     WHATOPENID: 'What is OpenID?'
     WHATOPENIDUPPER: 'What is OpenID?'
   ForumMemberProfile:
+    ACCOUNTDELETED: 'Your account has been deleted.'
+    CANTDELETEACCOUNT: 'Your account can''t be deleted here. Please contact an administrator.'
+    CONFIRMDELETE: 'I understand my account will be permanently deleted'
+    CONFIRMPASSWORD: 'Your password'
+    DELETEACCOUNT: 'Delete my account'
+    DELETEACCOUNTHELP: 'Deleting your account removes your profile and logs you out. This can''t be undone. Your posts stay in the forum so conversations still make sense, but they will no longer show your name.'
+    DELETEACCOUNTLINK: 'Delete my account'
+    DELETEACCOUNTTITLE: 'Delete account'
+    WRONGPASSWORD: 'That password is incorrect.'
     AUTHENTICATIONFAILED: 'The OpenID/i-name authentication failed.'
     CANCELLEDVERIFICATION: 'The verification was cancelled. Please try again.'
     EMAILEXISTS: 'Sorry, that email address already exists. Please choose another.'
@@ -213,12 +237,16 @@ en:
   ForumMember_NotifyModerator_ss:
     BY: by
     DATEON: on
-    HI: 'Hi %s,'
+    HI: 'Hi {name},'
+    MODERATOREDITEDPOSTMESSAGE: 'A forum post has been edited'
     MODERATORMODERATE: 'Moderate the thread'
     MODERATORNEWPOSTMESSAGE: 'A forum post has been added or edited'
     MODERATORNEWTHREADMESSAGE: 'New forum thread has been started'
     MODERATORNOTE: 'NOTE: This is an automated email sent to all moderators of this forum.'
     MODERATORSIGNOFF: 'Yours truly,\nThe Forum Robot.'
+  ForumMember_TopicEditNotification_ss:
+    EDITEDPOSTMESSAGE: 'A post has been edited in a topic you''ve subscribed to'
+    VIEWPOST: 'View the edited post'
   ForumMember_TopicNotification_ss:
     BY: by
     HI: 'Hi %s,'
@@ -277,6 +305,7 @@ en:
     DESCRIPTION: 'Generic content page'
   Post:
     DELETE: Delete
+    EDITEDREPLY: 'Post edited in {title}'
     EDIT: Edit
     MARKASSPAM: 'Mark as Spam'
     REPLYLINK: 'Post Reply'

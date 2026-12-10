@@ -12,6 +12,17 @@ class ForumMemberProfile extends Page
 
     private static ?string $cms_icon_class = 'font-icon-p-profile';
 
+    /**
+     * Let members delete their own account from their profile.
+     */
+    private static bool $allow_account_deletion = true;
+
+    /**
+     * Use members' nicknames in profile URLs (e.g. profile/show/jane) rather
+     * than their UUID. Links by UUID keep working either way.
+     */
+    private static bool $friendly_urls = true;
+
     private static array $db = [
         "ProfileSubtitle" => "Varchar(200)",
         "ProfileAbstract" => "HTMLText",
@@ -25,6 +36,21 @@ class ForumMemberProfile extends Page
         "ProfileModify" => "<p>Thanks, your member profile has been modified.</p>",
         "ProfileAdd" => "<p>Thanks, you are now signed up to the forum.</p>",
     ];
+
+    /**
+     * The forum holder this profile page belongs to: its parent, or the first
+     * forum holder on the site.
+     */
+    public function getForumHolder(): ?ForumHolder
+    {
+        $parent = $this->Parent();
+
+        if ($parent instanceof ForumHolder) {
+            return $parent;
+        }
+
+        return ForumHolder::get()->first();
+    }
 
     public function getCMSFields()
     {

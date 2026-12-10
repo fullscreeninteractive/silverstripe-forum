@@ -3,6 +3,8 @@
 namespace FullscreenInteractive\SilverStripe\Forum\Extensions;
 
 use FullscreenInteractive\SilverStripe\Forum\Model\ForumThread;
+use FullscreenInteractive\SilverStripe\Forum\Model\ForumThreadSubscription;
+use FullscreenInteractive\SilverStripe\Forum\Model\ForumThreadReadState;
 use FullscreenInteractive\SilverStripe\Forum\Model\Post;
 use SilverStripe\Core\Extension;
 use SilverStripe\Assets\Image;
@@ -35,6 +37,7 @@ class ForumMemberExtension extends Extension
 {
     private static $db =  [
         'UUID' => 'Varchar(36)',
+        'ForumReadAllBefore' => 'Datetime',
         'FirstNamePublic' => 'Boolean',
         'SurnamePublic' => 'Boolean',
         'EmailPublic' => 'Boolean',
@@ -139,7 +142,28 @@ class ForumMemberExtension extends Extension
             return '';
         }
 
-        return $page->Link('show/' . $this->owner->UUID);
+        return $page->Link('show/' . $this->getProfileURLSegment());
+    }
+
+    /**
+     * The identifier used in this member's profile URL: their nickname when
+     * ForumMemberProfile.friendly_urls is on and the nickname is URL safe,
+     * otherwise their UUID.
+     */
+    public function getProfileURLSegment(): string
+    {
+        $owner = $this->getOwner();
+        $nickname = trim((string) $owner->Nickname);
+
+        if (ForumMemberProfile::config()->get('friendly_urls')
+            && $nickname !== ''
+            && !str_contains($nickname, '/')
+            && !str_contains($nickname, '\\')
+        ) {
+            return rawurlencode($nickname);
+        }
+
+        return (string) $owner->UUID;
     }
 
 
@@ -204,6 +228,84 @@ class ForumMemberExtension extends Extension
         ])->count();
 
         return $recent >= $limit;
+    }
+
+    /**
+     * Whether this member may delete their own account from the forum
+     * profile. Disabled with ForumMemberProfile.allow_account_deletion, and
+     * never allowed for admins (so a site can't lose its last admin this way).
+     */
+    public function canDeleteForumAccount(): bool
+    {
+        $owner = $this->getOwner();
+
+        if (!$owner->isInDB() || !ForumMemberProfile::config()->get('allow_account_deletion')) {
+            return false;
+        }
+
+        if (Permission::checkMember($owner, 'ADMIN')) {
+            return false;
+        }
+
+        $result = true;
+        $owner->extend('updateCanDeleteForumAccount', $result);
+
+        return (bool) $result;
+    }
+
+    /**
+     * Delete this member's account. Their posts and threads are kept and shown
+     * as from an anonymous user; their subscriptions and avatar are removed.
+     */
+    public function deleteForumAccount(): void
+    {
+        $owner = $this->getOwner();
+
+        $owner->extend('onBeforeDeleteForumAccount');
+
+        foreach (ForumThreadSubscription::get()->filter('MemberID', $owner->ID) as $subscription) {
+            $subscription->delete();
+        }
+
+        foreach (ForumThreadReadState::get()->filter('MemberID', $owner->ID) as $state) {
+            $state->delete();
+        }
+
+        $avatar = $owner->Avatar();
+
+        if ($avatar && $avatar->exists()) {
+            $avatar->deleteFile();
+            $avatar->delete();
+        }
+
+        $owner->delete();
+    }
+
+    /**
+     * Posts older than this are treated as read: the later of when the member
+     * joined and when they last used "mark all as read".
+     */
+    public function getForumReadBaseline(): string
+    {
+        $owner = $this->getOwner();
+        $dates = array_filter([(string) $owner->Created, (string) $owner->ForumReadAllBefore]);
+
+        return $dates ? max($dates) : DBDatetime::now()->Rfc2822();
+    }
+
+    /**
+     * Mark every thread in every forum as read.
+     */
+    public function markAllForumsRead(): void
+    {
+        $owner = $this->getOwner();
+        $owner->ForumReadAllBefore = DBDatetime::now()->Rfc2822();
+        $owner->write();
+
+        // Individual read states are now superseded
+        foreach (ForumThreadReadState::get()->filter('MemberID', $owner->ID) as $state) {
+            $state->delete();
+        }
     }
 
     public function isModeratingForum(Forum $forum): bool

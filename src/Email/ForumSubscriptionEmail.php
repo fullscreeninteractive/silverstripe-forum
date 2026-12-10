@@ -3,7 +3,6 @@
 namespace FullscreenInteractive\SilverStripe\Forum\Email;
 
 use Exception;
-use SilverStripe\Control\Director;
 use SilverStripe\Control\Email\Email;
 use FullscreenInteractive\SilverStripe\Forum\Model\ForumThreadSubscription;
 use FullscreenInteractive\SilverStripe\Forum\Model\Post;
@@ -15,6 +14,19 @@ class ForumSubscriptionEmail extends Email
     private Post $post;
 
     private ForumThreadSubscription $subscription;
+
+    private bool $edited = false;
+
+    /**
+     * Mark this notification as being about an edited post rather than a new
+     * reply. Edits use a different subject and template.
+     */
+    public function setEdited(bool $edited): static
+    {
+        $this->edited = $edited;
+
+        return $this;
+    }
 
     public function setSubscription(ForumThreadSubscription $subscription)
     {
@@ -50,19 +62,21 @@ class ForumSubscriptionEmail extends Email
         }
 
         $this->setTo($this->subscription->Member()->Email);
-        $this->setSubject(_t('Post.NEWREPLY', 'New reply for {title}', [
-            'title' => $this->post->Title,
-        ]));
+        if ($this->edited) {
+            $this->setSubject(_t('Post.EDITEDREPLY', 'Post edited in {title}', [
+                'title' => $this->post->Thread()->Title,
+            ]));
+            $this->setHTMLTemplate('email/ForumMember_TopicEditNotification');
+        } else {
+            $this->setSubject(_t('Post.NEWREPLY', 'New reply for {title}', [
+                'title' => $this->post->Title,
+            ]));
+            $this->setHTMLTemplate('email/ForumMember_TopicNotification');
+        }
 
-        $this->setHTMLTemplate('email/ForumMember_TopicNotification');
         $this->setData($this->post);
         $this->addData('Nickname', $this->subscription->Member()->Nickname);
-        $this->addData('UnsubscribeLink', sprintf(
-            '%s%s/unsubscribe/%d',
-            Director::absoluteBaseURL(),
-            $this->post->Thread()->Forum()->Link(),
-            $this->post->ID
-        ));
+        $this->addData('UnsubscribeLink', $this->subscription->getUnsubscribeLink());
 
         parent::send();
     }

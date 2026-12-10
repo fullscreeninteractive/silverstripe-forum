@@ -1,7 +1,9 @@
-<p><%t ForumMember_NotifyModerator_ss.HI "Hi {name}," name=$Author.Nickname %></p>
+<p><%t ForumMember_NotifyModerator_ss.HI "Hi {name}," name=$Moderator.Nickname %></p>
 
 <% if $NewThread %>
     <p><%t ForumMember_NotifyModerator_ss.MODERATORNEWTHREADMESSAGE "New forum thread has been started" %>.</p>
+<% else_if $Edited %>
+    <p><%t ForumMember_NotifyModerator_ss.MODERATOREDITEDPOSTMESSAGE "A forum post has been edited" %>.</p>
 <% else %>
     <p><%t ForumMember_NotifyModerator_ss.MODERATORNEWPOSTMESSAGE "A forum post has been added or edited" %>.</p>
 <% end_if %>
