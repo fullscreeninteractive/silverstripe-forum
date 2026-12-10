@@ -2,6 +2,8 @@
 
 namespace FullscreenInteractive\SilverStripe\Forum\PageTypes;
 
+use SilverStripe\ORM\FieldType\DBField;
+use FullscreenInteractive\SilverStripe\Forum\Form\ForumDeleteAccountForm;
 use FullscreenInteractive\SilverStripe\Forum\Form\ForumProfileForm;
 use FullscreenInteractive\SilverStripe\Forum\Form\ForumRegistrationForm;
 use PageController;
@@ -24,6 +26,9 @@ class ForumMemberProfileController extends PageController
         'edit',
         'EditProfileForm',
         'thanks',
+        'delete',
+        'DeleteAccountForm',
+        'deleted',
     ];
 
     /**
@@ -117,6 +122,47 @@ class ForumMemberProfileController extends PageController
     /**
      * Factory method for the edit profile form
      */
+    /**
+     * Confirm deleting the current member's account.
+     */
+    public function delete()
+    {
+        $member = Security::getCurrentUser();
+
+        if (!$member) {
+            return Security::permissionFailure($this);
+        }
+
+        if (!$member->canDeleteForumAccount()) {
+            return $this->httpError(403);
+        }
+
+        return [
+            'Title' => _t('ForumMemberProfile.DELETEACCOUNTTITLE', 'Delete account'),
+            'Subtitle' => _t('ForumMemberProfile.DELETEACCOUNTTITLE', 'Delete account'),
+            'Form' => $this->DeleteAccountForm(),
+        ];
+    }
+
+    public function DeleteAccountForm(): ForumDeleteAccountForm
+    {
+        return ForumDeleteAccountForm::create($this, __FUNCTION__);
+    }
+
+    /**
+     * Shown after a member deletes their account.
+     */
+    public function deleted()
+    {
+        return [
+            'Title' => _t('ForumMemberProfile.DELETEACCOUNTTITLE', 'Delete account'),
+            'Form' => DBField::create_field('HTMLFragment', '<p>' . _t(
+                'ForumMemberProfile.ACCOUNTDELETED',
+                'Your account has been deleted.'
+            ) . '</p>'),
+        ];
+    }
+
     public function EditProfileForm(): ForumProfileForm
     {
         return ForumProfileForm::create($this, __FUNCTION__);

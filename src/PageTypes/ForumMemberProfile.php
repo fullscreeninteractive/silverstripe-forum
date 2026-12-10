@@ -12,6 +12,11 @@ class ForumMemberProfile extends Page
 
     private static ?string $cms_icon_class = 'font-icon-p-profile';
 
+    /**
+     * Let members delete their own account from their profile.
+     */
+    private static bool $allow_account_deletion = true;
+
     private static array $db = [
         "ProfileSubtitle" => "Varchar(200)",
         "ProfileAbstract" => "HTMLText",
