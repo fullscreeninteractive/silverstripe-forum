@@ -18,6 +18,15 @@ en:
     FORUMCREATED: 'Forum page created'
     FORUMHOLDERCREATED: 'ForumHolder page created'
     FORUMMONTHLYPOSTS: 'Forum Posts by Month'
+    FORUMTOPPOSTERS: 'Forum Top Posters by Month'
+    FORUMTOPPOSTERSDESCRIPTION: 'The members who posted the most in each month.'
+    REPORTMEMBER: Member
+    REPORTMONTH: Month
+    REPORTMONTHS: Months
+    REPORTPOSTERSPERMONTH: 'Posters per month'
+    REPORTPOSTS: Posts
+    REPORTRANK: Rank
+    UNKNOWNMEMBER: 'Unknown member'
     FORUMREPLYCONTENT: Content
     FORUMSIGNUPS: 'Forum Signups by Month'
     FORUMTHREADTITLE: 'Title'
