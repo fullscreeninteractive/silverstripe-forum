@@ -271,6 +271,17 @@ class PostMessageForm extends Form
             return $this->controller->redirectBack();
         }
 
+        // Limit how quickly brand new accounts can start topics
+        if (!$thread && $member && $member->hasReachedNewTopicLimit()) {
+            $form->sessionError(_t(
+                'Forum.NEWTOPICRATELIMIT',
+                'New members can only start a limited number of topics each hour. Please try again later.'
+            ));
+            $form->setSessionData(array_intersect_key($data, array_flip(['Title', 'Content'])));
+
+            return $this->controller->redirectBack();
+        }
+
         // If this is a simple edit the post then handle it here. Look up the correct post,
         // make sure we have edit rights to it then update the post
         $post = false;

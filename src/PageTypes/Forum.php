@@ -54,6 +54,15 @@ class Forum extends Page
     private static $default_avatar_url = "https://placehold.co/240";
 
     /**
+     * Members younger than this many days have the number of new topics they
+     * can start each hour limited (see
+     * ForumMemberExtension::getNewTopicLimitPerHour()). Set to 0 to disable.
+     *
+     * @var int
+     */
+    private static $topic_rate_limit_days = 7;
+
+    /**
      * The width (in pixels) used for uploaded avatars and Gravatar images.
      *
      * @var int

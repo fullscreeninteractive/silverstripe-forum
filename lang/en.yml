@@ -57,6 +57,7 @@ en:
     PREVIEWHEADING: Preview
     PREVIEWNOTE: 'This post has not been saved yet. Attachments need to be selected again before posting.'
     PREVIEWPOST: Preview
+    NEWTOPICRATELIMIT: 'New members can only start a limited number of topics each hour. Please try again later.'
     REPLYFORMPOST: Post
     RSSFORUM: 'Posts to the ''%s'' forum'
     RSSFORUMS: 'Posts to all forums'

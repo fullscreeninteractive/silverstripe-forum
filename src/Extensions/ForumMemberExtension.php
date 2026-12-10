@@ -2,6 +2,7 @@
 
 namespace FullscreenInteractive\SilverStripe\Forum\Extensions;
 
+use FullscreenInteractive\SilverStripe\Forum\Model\ForumThread;
 use FullscreenInteractive\SilverStripe\Forum\Model\ForumThreadSubscription;
 use FullscreenInteractive\SilverStripe\Forum\Model\ForumThreadReadState;
 use FullscreenInteractive\SilverStripe\Forum\Model\Post;
@@ -176,6 +177,59 @@ class ForumMemberExtension extends Extension
      * Checks if the current user is a moderator of the given forum by looking
      * in the moderator ID list.
      */
+    /**
+     * How many new topics this member may start per hour, or null if they are
+     * not limited.
+     *
+     * Members whose account is younger than ForumMember.topic_rate_limit_days
+     * may start (account age in days + 1) topics per hour, so a brand new
+     * account can start 1 topic an hour, a day-old account 2, and so on.
+     * Admins and forum moderators are never limited. Replies are not limited.
+     */
+    public function getNewTopicLimitPerHour(): ?int
+    {
+        $owner = $this->getOwner();
+        $days = (int) Forum::config()->get('topic_rate_limit_days');
+
+        if ($days <= 0 || !$owner->isInDB() || Permission::checkMember($owner, 'ADMIN')) {
+            return null;
+        }
+
+        if ($owner->ModeratedForums()->exists()) {
+            return null;
+        }
+
+        $created = strtotime((string) $owner->Created);
+        $ageInDays = (int) floor((DBDatetime::now()->getTimestamp() - $created) / 86400);
+
+        if ($ageInDays >= $days) {
+            return null;
+        }
+
+        return max(0, $ageInDays) + 1;
+    }
+
+    /**
+     * Whether this member has hit their hourly limit for starting new topics.
+     */
+    public function hasReachedNewTopicLimit(): bool
+    {
+        $limit = $this->getNewTopicLimitPerHour();
+
+        if ($limit === null) {
+            return false;
+        }
+
+        $since = date('Y-m-d H:i:s', DBDatetime::now()->getTimestamp() - 3600);
+
+        $recent = ForumThread::get()->filter([
+            'AuthorID' => $this->getOwner()->ID,
+            'Created:GreaterThan' => $since,
+        ])->count();
+
+        return $recent >= $limit;
+    }
+
     /**
      * Whether this member may delete their own account from the forum
      * profile. Disabled with ForumMemberProfile.allow_account_deletion, and
