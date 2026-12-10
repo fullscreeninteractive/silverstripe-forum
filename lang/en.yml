@@ -227,12 +227,16 @@ en:
   ForumMember_NotifyModerator_ss:
     BY: by
     DATEON: on
-    HI: 'Hi %s,'
+    HI: 'Hi {name},'
+    MODERATOREDITEDPOSTMESSAGE: 'A forum post has been edited'
     MODERATORMODERATE: 'Moderate the thread'
     MODERATORNEWPOSTMESSAGE: 'A forum post has been added or edited'
     MODERATORNEWTHREADMESSAGE: 'New forum thread has been started'
     MODERATORNOTE: 'NOTE: This is an automated email sent to all moderators of this forum.'
     MODERATORSIGNOFF: 'Yours truly,\nThe Forum Robot.'
+  ForumMember_TopicEditNotification_ss:
+    EDITEDPOSTMESSAGE: 'A post has been edited in a topic you''ve subscribed to'
+    VIEWPOST: 'View the edited post'
   ForumMember_TopicNotification_ss:
     BY: by
     HI: 'Hi %s,'
@@ -291,6 +295,7 @@ en:
     DESCRIPTION: 'Generic content page'
   Post:
     DELETE: Delete
+    EDITEDREPLY: 'Post edited in {title}'
     EDIT: Edit
     MARKASSPAM: 'Mark as Spam'
     REPLYLINK: 'Post Reply'

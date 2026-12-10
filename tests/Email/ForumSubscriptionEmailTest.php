@@ -92,9 +92,34 @@ class ForumSubscriptionEmailTest extends SapphireTest
         $sent = $this->findEmail($this->subscriber->Email);
 
         $this->assertNotNull($sent, 'Subscription email should have been sent');
+        $this->assertNotEmpty($this->subscription->UnsubscribeKey);
         $this->assertStringContainsString(
-            'unsubscribe/' . $this->post->ID,
+            'unsubscribe/' . $this->thread->ID . '?key=' . $this->subscription->UnsubscribeKey,
             $sent['HtmlContent']
         );
+    }
+
+    public function testEditedPostUsesEditSubjectAndTemplate(): void
+    {
+        $email = ForumSubscriptionEmail::create();
+        $email->setSubscription($this->subscription);
+        $email->setPost($this->post);
+        $email->setEdited(true);
+        $email->send();
+
+        $sent = $this->findEmail($this->subscriber->Email, null, 'Post edited in Test Thread');
+
+        $this->assertNotNull($sent, 'Edit notification should use the edit subject');
+        $this->assertStringContainsString('has been edited', $sent['HtmlContent']);
+    }
+
+    public function testNotifyOnEditCanBeDisabled(): void
+    {
+        ForumThreadSubscription::config()->set('notify_on_edit', false);
+        ForumThreadSubscription::notify($this->post, true);
+        $this->assertNull($this->findEmail($this->subscriber->Email));
+
+        ForumThreadSubscription::notify($this->post);
+        $this->assertNotNull($this->findEmail($this->subscriber->Email), 'New replies still notify');
     }
 }

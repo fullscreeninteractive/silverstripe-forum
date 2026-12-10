@@ -149,6 +149,26 @@ class ForumController extends PageController
             return $this->httpError(400);
         }
 
+        // Links in notification emails carry a per-subscription key, so they
+        // work without a session or CSRF token.
+        $key = $request->getVar('key');
+
+        if ($key) {
+            $subscription = ForumThreadSubscription::get()->filter([
+                'ThreadID' => (int) $id,
+                'UnsubscribeKey' => (string) $key,
+            ])->first();
+
+            if (!$subscription) {
+                return $this->httpError(404);
+            }
+
+            $thread = $subscription->Thread();
+            $subscription->delete();
+
+            return $this->redirect($thread->Link());
+        }
+
         if (!SecurityToken::inst()->checkRequest($request)) {
             return $this->httpError(400);
         }
@@ -398,8 +418,12 @@ class ForumController extends PageController
         return $this->redirect($this->Link());
     }
 
-    public function notifyModerators(Post $post, ForumThread $thread, bool $startingThread = false)
-    {
+    public function notifyModerators(
+        Post $post,
+        ForumThread $thread,
+        bool $startingThread = false,
+        bool $edited = false
+    ) {
         $moderators = $this->Moderators();
         if ($moderators && $moderators->exists()) {
             foreach ($moderators as $moderator) {
@@ -408,6 +432,7 @@ class ForumController extends PageController
                     $email->setPost($post);
                     $email->setThread($thread);
                     $email->setStartingThread($startingThread);
+                    $email->setEdited($edited);
                     $email->setModerator($moderator);
                     $email->setTo($moderator->Email);
                     $email->send();

@@ -79,6 +79,27 @@ class ForumNotifyModeratorEmailTest extends SapphireTest
         );
     }
 
+    public function testSendEditedPostNotification(): void
+    {
+        $email = ForumNotifyModeratorEmail::create();
+        $email->setPost($this->post);
+        $email->setThread($this->thread);
+        $email->setEdited(true);
+        $email->setModerator($this->moderator);
+        $email->setTo($this->moderator->Email);
+        $email->send();
+
+        $sent = $this->findEmail(
+            $this->moderator->Email,
+            null,
+            'Edited post "Test Thread" in forum [General Discussion]'
+        );
+
+        $this->assertNotNull($sent);
+        $this->assertStringContainsString('A forum post has been edited', $sent['HtmlContent']);
+        $this->assertStringContainsString('Hi Moderator,', $sent['HtmlContent'], 'Greets the moderator');
+    }
+
     public function testSendNewThreadNotification(): void
     {
         $email = ForumNotifyModeratorEmail::create();

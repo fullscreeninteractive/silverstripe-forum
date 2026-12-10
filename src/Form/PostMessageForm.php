@@ -321,13 +321,19 @@ class PostMessageForm extends Form
         // from now on the user has the correct permissions. save the current thread settings
         $thread->write();
 
-        if (!$post || !$post->canEdit()) {
+        $isEdit = $post && $post->isInDB();
+
+        if (!$isEdit) {
             $post = Post::create();
         }
 
         $form->saveInto($post);
         $post->ForumID = $thread->ForumID;
-        $post->AuthorID = ($member) ? $member->ID : 0;
+
+        // Keep the original author when a moderator or admin edits a post
+        if (!$isEdit) {
+            $post->AuthorID = ($member) ? $member->ID : 0;
+        }
         $post->ThreadID = $thread->ID;
         $post->Content = $content;
         $post->write();
@@ -355,11 +361,11 @@ class PostMessageForm extends Form
         }
 
         // Send any notifications that need to be sent
-        ForumThreadSubscription::notify($post);
+        ForumThreadSubscription::notify($post, $isEdit);
 
         // Send any notifications to moderators of the forum
         if (Forum::config()->get('notify_moderators')) {
-            $this->controller->notifyModerators($post, $thread, $startingThread);
+            $this->controller->notifyModerators($post, $thread, $startingThread, $isEdit);
         }
 
         return $this->controller->redirect($post->Link());
