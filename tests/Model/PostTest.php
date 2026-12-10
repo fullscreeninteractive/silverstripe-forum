@@ -3,6 +3,9 @@
 namespace FullscreenInteractive\SilverStripe\Forum\Tests;
 
 use FullscreenInteractive\SilverStripe\Forum\PageTypes\Forum;
+use SilverStripe\Control\Controller;
+use SilverStripe\Control\HTTPRequest;
+use SilverStripe\Control\Session;
 use SilverStripe\Dev\FunctionalTest;
 use SilverStripe\Security\Member;
 use SilverStripe\Security\SecurityToken;
@@ -81,6 +84,59 @@ class PostTest extends FunctionalTest
 
         // The ghosted author can still see their own post
         $this->assertTrue($post->canView($author));
+    }
+
+    public function testIPAddressIsLoggedOnCreate()
+    {
+        $request = new HTTPRequest('POST', 'forum/reply');
+        $request->setIP('203.0.113.5');
+        $request->setSession(new Session([]));
+        $controller = Controller::create();
+        $controller->setRequest($request);
+        $controller->pushCurrent();
+
+        try {
+            $existing = $this->objFromFixture(Post::class, 'Post1');
+            $post = Post::create([
+                'ThreadID' => $existing->ThreadID,
+                'ForumID' => $existing->ForumID,
+                'AuthorID' => $existing->AuthorID,
+                'Content' => 'Hello',
+            ]);
+            $post->write();
+            $this->assertEquals('203.0.113.5', $post->IPAddress);
+
+            // Editing later from another address keeps the original
+            $request->setIP('198.51.100.1');
+            $post->Content = 'Edited';
+            $post->write();
+            $this->assertEquals('203.0.113.5', $post->IPAddress);
+
+            Post::config()->set('log_ip_address', false);
+            $other = Post::create(['ThreadID' => $existing->ThreadID, 'Content' => 'No IP']);
+            $other->write();
+            $this->assertEmpty($other->IPAddress);
+        } finally {
+            $controller->popCurrent();
+        }
+    }
+
+    public function testVisibleIPAddressOnlyForModerators()
+    {
+        $post = $this->objFromFixture(Post::class, 'Post1');
+        $post->IPAddress = '203.0.113.5';
+        $post->write();
+
+        $this->logOut();
+        $this->assertNull($post->getVisibleIPAddress());
+
+        $this->logInAs($this->objFromFixture(Member::class, 'test2'));
+        $this->assertNull($post->getVisibleIPAddress());
+        $this->assertStringNotContainsString('203.0.113.5', (string) $post->renderWith('Includes/SinglePost'));
+
+        $this->logInAs($this->objFromFixture(Member::class, 'moderator'));
+        $this->assertEquals('203.0.113.5', $post->getVisibleIPAddress());
+        $this->assertStringContainsString('203.0.113.5', (string) $post->renderWith('Includes/SinglePost'));
     }
 
     public function testGetTitle()

@@ -269,6 +269,12 @@
   overflow: auto;
 }
 
+.forum__post-ip {
+  display: block;
+  font-size: 0.85em;
+  color: #6b7280;
+}
+
 .forum__post-preview {
   margin: 0 0 20px;
   padding: 14px;
