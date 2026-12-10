@@ -18,6 +18,7 @@ use SilverStripe\Forms\LiteralField;
 use SilverStripe\Forms\TextareaField;
 use SilverStripe\Forms\TextField;
 use SilverStripe\Model\ArrayData;
+use SilverStripe\ORM\FieldType\DBField;
 use SilverStripe\Model\List\ArrayList;
 use SilverStripe\Forms\Validation\RequiredFieldsValidator;
 use SilverStripe\Security\Security;
@@ -28,6 +29,12 @@ class PostMessageForm extends Form
     protected ?Post $post = null;
 
     protected ?ForumThread $thread = null;
+
+    /**
+     * Data submitted with the "Preview" action, restored into the form after
+     * the redirect back so the member can keep editing.
+     */
+    protected ?array $previewData = null;
 
     public function __construct($controller, $name)
     {
@@ -57,6 +64,8 @@ class PostMessageForm extends Form
         }
 
         $actions = FieldList::create([
+            FormAction::create("doPreviewPost", _t('Forum.PREVIEWPOST', 'Preview'))
+                ->addExtraClass('forum__preview-action'),
             FormAction::create("doPostMessageForm", _t('Forum.REPLYFORMPOST', 'Post'))
         ]);
 
@@ -65,6 +74,85 @@ class PostMessageForm extends Form
 
         // Default "Subscribe to this topic" to checked
         $this->loadDataFrom(['TopicSubscription' => 1]);
+
+        $this->restorePreview();
+    }
+
+    /**
+     * Session key holding the data submitted with the "Preview" action.
+     */
+    protected function getPreviewSessionKey(): string
+    {
+        return 'ForumPostPreview.' . $this->FormName();
+    }
+
+    /**
+     * If the member just previewed their post, put what they wrote back into
+     * the form and show the rendered preview above it.
+     */
+    protected function restorePreview(): void
+    {
+        $request = $this->getController()->getRequest();
+        $session = $request ? $request->getSession() : null;
+
+        if (!$session) {
+            return;
+        }
+
+        $data = $session->get($this->getPreviewSessionKey());
+
+        if (!is_array($data)) {
+            return;
+        }
+
+        $session->clear($this->getPreviewSessionKey());
+
+        $this->previewData = $data;
+        $this->loadDataFrom($data);
+
+        $preview = $this->customise([
+            'PreviewTitle' => $data['Title'] ?? null,
+            'PreviewContent' => $this->renderPreviewContent((string) ($data['Content'] ?? '')),
+        ])->renderWith('Includes/ForumPostPreview');
+
+        $this->fields->unshift(LiteralField::create('PostPreview', $preview));
+    }
+
+    /**
+     * Render content the same way a saved post would be.
+     */
+    public function renderPreviewContent(string $content): DBField
+    {
+        $parser = Injector::inst()->get(Post::config()->get('post_content_parser'));
+
+        if ($parser instanceof PostContentParserInterface) {
+            return $parser->parse($content);
+        }
+
+        return DBField::create_field('Text', $content);
+    }
+
+    /**
+     * "Preview" action: keep what the member wrote and show it rendered,
+     * without saving anything.
+     */
+    public function doPreviewPost($data, $form)
+    {
+        $content = (string) ($data['Content'] ?? '');
+
+        if (method_exists($this->controller, 'filterLanguage')) {
+            $content = $this->controller->filterLanguage($content);
+        }
+
+        $previewData = array_intersect_key(
+            $data,
+            array_flip(['Title', 'Content', 'ThreadID', 'ID', 'TopicSubscription'])
+        );
+        $previewData['Content'] = $content;
+
+        $this->getController()->getRequest()->getSession()->set($this->getPreviewSessionKey(), $previewData);
+
+        return $this->getController()->redirectBack();
     }
 
 
@@ -91,6 +179,10 @@ class PostMessageForm extends Form
             if ($isSubscribed) {
                 $this->loadDataFrom(['TopicSubscription' => 1]);
             }
+        }
+
+        if ($this->previewData) {
+            $this->loadDataFrom($this->previewData);
         }
 
         return $this;
@@ -137,6 +229,10 @@ class PostMessageForm extends Form
                 ->renderWith('Includes/ForumCurrentAttachments');
 
             $this->fields->push(LiteralField::create('CurrentAttachments', $html));
+        }
+
+        if ($this->previewData) {
+            $this->loadDataFrom($this->previewData);
         }
 
         return $this;

@@ -18,6 +18,10 @@
     <p><a href="{$Link(starttopic)}" title="<%t Forum_ss.NEWTOPIC "Click here to start a new topic" %>"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" stroke-linejoin="bevel"><path d="M12 5v14"></path><path d="M5 12h14"></svg> <%t Forum_ss.NEWTOPICSHORT "Start a new topic" %></a></p>
 <% end_if %>
 
+<% if $MarkReadLink %>
+    <p class="forum__mark-read"><a href="$MarkReadLink"><%t Forum.MARKFORUMREAD "Mark all topics as read" %></a></p>
+<% end_if %>
+
 <div class="forum__features">
     <% if $getStickyTopics(0) %>
         <table class="forum__sticky-topics" summary="List of sticky topics in this forum">
