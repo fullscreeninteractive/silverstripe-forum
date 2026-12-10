@@ -83,14 +83,12 @@ class ForumHolderController extends PageController
     /**
      * The login action
      *
-     * It simple sets the return URL and forwards to the standard login form.
+     * Forwards to the standard login form, returning to this forum holder
+     * afterwards.
      */
     public function login()
     {
-        $this->getRequest()->getSession()
-            ->set('BackURL', $this->Link());
-
-        $this->redirect('Security/login');
+        return $this->redirect($this->data()->getLoginLink());
     }
 
 

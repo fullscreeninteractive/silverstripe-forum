@@ -26,6 +26,21 @@ class ForumMemberProfile extends Page
         "ProfileAdd" => "<p>Thanks, you are now signed up to the forum.</p>",
     ];
 
+    /**
+     * The forum holder this profile page belongs to: its parent, or the first
+     * forum holder on the site.
+     */
+    public function getForumHolder(): ?ForumHolder
+    {
+        $parent = $this->Parent();
+
+        if ($parent instanceof ForumHolder) {
+            return $parent;
+        }
+
+        return ForumHolder::get()->first();
+    }
+
     public function getCMSFields()
     {
         $fields = parent::getCMSFields();

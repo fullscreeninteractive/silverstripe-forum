@@ -268,6 +268,47 @@ class ForumHolder extends Page
     }
 
     /**
+     * Templates use $ForumHolder on every forum page type, so return this.
+     */
+    public function getForumHolder(): ForumHolder
+    {
+        return $this;
+    }
+
+    /**
+     * Link to the login form which returns the member to this forum holder.
+     *
+     * Uses Security::login_url() so a customised login URL is respected, and
+     * passes the BackURL in the query string (rather than the session) so it
+     * keeps any locale in this page's link. Extensions can alter the result
+     * with updateLoginLink().
+     */
+    public function getLoginLink(): string
+    {
+        $link = Controller::join_links(
+            Security::login_url(),
+            '?BackURL=' . urlencode($this->Link())
+        );
+
+        $this->extend('updateLoginLink', $link);
+
+        return $link;
+    }
+
+    /**
+     * Link to the lost password form. Extensions can alter the result with
+     * updateLostPasswordLink().
+     */
+    public function getLostPasswordLink(): string
+    {
+        $link = Security::lost_password_url();
+
+        $this->extend('updateLostPasswordLink', $link);
+
+        return $link;
+    }
+
+    /**
      * Return the {@link Group} forum members belong to, as configured by
      * `ForumHolder.member_group_code`.
      *

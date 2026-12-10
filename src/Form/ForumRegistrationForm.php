@@ -3,33 +3,30 @@
 namespace FullscreenInteractive\SilverStripe\Forum\Form;
 
 use FullscreenInteractive\SilverStripe\Forum\PageTypes\ForumHolder;
+use SilverStripe\Control\Director;
+use SilverStripe\Core\Injector\Injector;
 use SilverStripe\Forms\Form;
 use SilverStripe\Forms\FieldList;
 use SilverStripe\Forms\FormAction;
 use SilverStripe\Forms\LiteralField;
 use SilverStripe\Forms\HiddenField;
+use SilverStripe\Security\IdentityStore;
 use SilverStripe\Security\Member;
 
 class ForumRegistrationForm extends Form
 {
     public function __construct($controller, $name)
     {
-        $data = $controller->request->getSession()->get("FormInfo.Form_RegistrationForm.data");
-
-        $useOpenID =
-            ($controller->getForumHolder()->OpenIDAvailable() == true) &&
-            ($data['IdentityURL'] ?? false) ||
-            ($controller->request->postVar('IdentityURL') ?? false);
-
-        $fields = Member::singleton()->getForumFields($useOpenID);
+        $request = $controller->getRequest();
+        $fields = Member::singleton()->getForumFields();
 
         // If a BackURL is provided, make it hidden so the post-registration
         // can direct to it.
-        if ($controller->request->getVar('BackURL')) {
-            $fields->push(HiddenField::create('BackURL', 'BackURL', $controller->request->getVar('BackURL')));
+        if ($request && $request->getVar('BackURL')) {
+            $fields->push(HiddenField::create('BackURL', 'BackURL', $request->getVar('BackURL')));
         }
 
-        $validator = Member::singleton()->getForumValidator(!$useOpenID);
+        $validator = Member::singleton()->getForumValidator(true);
 
         $actions = FieldList::create([
             FormAction::create("doRegister", _t('ForumMemberProfile.REGISTER', 'Register'))
@@ -70,55 +67,59 @@ class ForumRegistrationForm extends Form
      */
     public function doRegister($data, $form)
     {
-        $forumGroup = ForumHolder::getMemberGroup();
+        $controller = $this->getController();
+        $request = $controller->getRequest();
 
-        if ($member = Member::get()->filter('Email', $data['Email'])->first()) {
-            if ($member) {
-                $form->addErrorMessage(
-                    "Blurb",
-                    _t('ForumMemberProfile.EMAILEXISTS', 'Sorry, that email address already exists. Please choose another.'),
-                    "bad"
-                );
+        if (Member::get()->filter('Email:nocase', $data['Email'] ?? '')->exists()) {
+            return $this->rejectRegistration(
+                $data,
+                _t('ForumMemberProfile.EMAILEXISTS', 'Sorry, that email address already exists. Please choose another.')
+            );
+        }
 
-                // Load errors into session and post back
-                $this->request->getSession()->set("FormInfo.Form_RegistrationForm.data", $data);
-                return $this->redirectBack();
-            }
-        } elseif ($this->getForumHolder()->OpenIDAvailable()
-            && isset($data['IdentityURL'])
-            && ($member = Member::get()->filter('IdentityURL', $data['IdentityURL'])->first())
-        ) {
-            $errorMessage = _t('ForumMemberProfile.OPENIDEXISTS', 'Sorry, that OpenID is already registered. Please choose another or register without OpenID.');
-            $form->addErrorMessage("Blurb", $errorMessage, "bad");
-
-            // Load errors into session and post back
-            $this->request->getSession()->set("FormInfo.Form_RegistrationForm.data", $data);
-            return $this->redirectBack();
-        } elseif ($member = Member::get()->filter('Nickname', $data['Nickname'])->first()) {
-            $errorMessage = _t('ForumMemberProfile.NICKNAMEEXISTS', 'Sorry, that nickname already exists. Please choose another.');
-            $form->addErrorMessage("Blurb", $errorMessage, "bad");
-
-            // Load errors into session and post back
-            $this->request->getSession()->set("FormInfo.Form_RegistrationForm.data", $data);
-            return $this->redirectBack();
+        if (Member::get()->filter('Nickname:nocase', $data['Nickname'] ?? '')->exists()) {
+            return $this->rejectRegistration(
+                $data,
+                _t('ForumMemberProfile.NICKNAMEEXISTS', 'Sorry, that nickname already exists. Please choose another.')
+            );
         }
 
         // create the new member
         $member = Member::create();
         $form->saveInto($member);
-
         $member->write();
-        $member->login();
 
-        if ($forumGroup) {
+        if ($forumGroup = ForumHolder::getMemberGroup()) {
             $member->Groups()->add($forumGroup);
         }
-        $member->extend('onForumRegister', $this->request);
 
-        if (isset($data['BackURL']) && $data['BackURL']) {
-            return $this->controller->redirect($data['BackURL']);
+        Injector::inst()->get(IdentityStore::class)->logIn($member, false, $request);
+
+        $member->extend('onForumRegister', $request);
+
+        $backURL = $data['BackURL'] ?? null;
+
+        if ($backURL && Director::is_site_url($backURL)) {
+            return $controller->redirect($backURL);
         }
 
-        return $this->controller->redirect(ForumHolder::get()->first()->Link());
+        $holder = $controller->hasMethod('getForumHolder') ? $controller->getForumHolder() : null;
+        $holder = $holder ?: ForumHolder::get()->first();
+
+        return $controller->redirect($holder ? $holder->Link() : Director::baseURL());
+    }
+
+    /**
+     * Show an error on the form and send the member back to it, keeping what
+     * they entered (except their password).
+     */
+    protected function rejectRegistration(array $data, string $message)
+    {
+        unset($data['Password']);
+
+        $this->sessionMessage($message, 'bad');
+        $this->setSessionData($data);
+
+        return $this->getController()->redirectBack();
     }
 }

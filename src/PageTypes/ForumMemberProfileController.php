@@ -75,7 +75,7 @@ class ForumMemberProfileController extends PageController
         return [
             "Title" => _t('ForumMemberProfile.FORUMREGTITLE', 'Forum Registration'),
             "Subtitle" => _t('ForumMemberProfile.REGISTER', 'Register'),
-            "Abstract" => $this->getForumHolder()->ProfileAbstract,
+            "Abstract" => $this->data()->dbObject('ProfileAbstract'),
         ];
     }
 
