@@ -138,7 +138,28 @@ class ForumMemberExtension extends Extension
             return '';
         }
 
-        return $page->Link('show/' . $this->owner->UUID);
+        return $page->Link('show/' . $this->getProfileURLSegment());
+    }
+
+    /**
+     * The identifier used in this member's profile URL: their nickname when
+     * ForumMemberProfile.friendly_urls is on and the nickname is URL safe,
+     * otherwise their UUID.
+     */
+    public function getProfileURLSegment(): string
+    {
+        $owner = $this->getOwner();
+        $nickname = trim((string) $owner->Nickname);
+
+        if (ForumMemberProfile::config()->get('friendly_urls')
+            && $nickname !== ''
+            && !str_contains($nickname, '/')
+            && !str_contains($nickname, '\\')
+        ) {
+            return rawurlencode($nickname);
+        }
+
+        return (string) $owner->UUID;
     }
 
 
