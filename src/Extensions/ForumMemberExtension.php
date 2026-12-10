@@ -2,6 +2,7 @@
 
 namespace FullscreenInteractive\SilverStripe\Forum\Extensions;
 
+use FullscreenInteractive\SilverStripe\Forum\Model\ForumThreadReadState;
 use FullscreenInteractive\SilverStripe\Forum\Model\Post;
 use SilverStripe\Core\Extension;
 use SilverStripe\Assets\Image;
@@ -34,6 +35,7 @@ class ForumMemberExtension extends Extension
 {
     private static $db =  [
         'UUID' => 'Varchar(36)',
+        'ForumReadAllBefore' => 'Datetime',
         'FirstNamePublic' => 'Boolean',
         'SurnamePublic' => 'Boolean',
         'EmailPublic' => 'Boolean',
@@ -152,6 +154,33 @@ class ForumMemberExtension extends Extension
      * Checks if the current user is a moderator of the given forum by looking
      * in the moderator ID list.
      */
+    /**
+     * Posts older than this are treated as read: the later of when the member
+     * joined and when they last used "mark all as read".
+     */
+    public function getForumReadBaseline(): string
+    {
+        $owner = $this->getOwner();
+        $dates = array_filter([(string) $owner->Created, (string) $owner->ForumReadAllBefore]);
+
+        return $dates ? max($dates) : DBDatetime::now()->Rfc2822();
+    }
+
+    /**
+     * Mark every thread in every forum as read.
+     */
+    public function markAllForumsRead(): void
+    {
+        $owner = $this->getOwner();
+        $owner->ForumReadAllBefore = DBDatetime::now()->Rfc2822();
+        $owner->write();
+
+        // Individual read states are now superseded
+        foreach (ForumThreadReadState::get()->filter('MemberID', $owner->ID) as $state) {
+            $state->delete();
+        }
+    }
+
     public function isModeratingForum(Forum $forum): bool
     {
         $moderatorIds = $forum->Moderators() ? $forum->Moderators()->getIdList() : [];

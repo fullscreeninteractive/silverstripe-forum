@@ -268,3 +268,22 @@
   max-height: 600px;
   overflow: auto;
 }
+
+.forum__row--unread .forum__topic-title {
+  font-weight: 700;
+}
+
+.forum__unread-badge {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 1px 6px;
+  border-radius: 3px;
+  background: #2563eb;
+  color: #fff;
+  font-size: 0.75em;
+  vertical-align: middle;
+}
+
+.forum__mark-read {
+  font-size: 0.9em;
+}

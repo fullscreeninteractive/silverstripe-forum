@@ -1,6 +1,9 @@
 <div class="forum__container">
 <% include ForumHeader %>
 
+<% if $MarkAllReadLink %>
+    <p class="forum__mark-read"><a href="$MarkAllReadLink"><%t ForumHolder.MARKALLREAD "Mark all forums as read" %></a></p>
+<% end_if %>
 <table class="forum__topics">
     <% if $GlobalAnnouncements %>
         <tr class="forum__category">
