@@ -42,3 +42,16 @@ markup by overriding the template in your theme:
 The older `$EditLink`, `$DeleteLink` etc. methods still work and render
 `Includes/ForumPostLink.ss`. The list of current attachments on the post form
 renders `Includes/ForumCurrentAttachments.ss`.
+
+### Rate limiting new members
+
+To slow down spam from freshly registered accounts, members whose account is
+younger than `topic_rate_limit_days` (default 7) can only start
+(account age in days + 1) new topics per hour: 1 on their first day, 2 on
+their second, and so on. Replies aren't limited, and admins and forum
+moderators are never limited. Set it to 0 to turn this off:
+
+```yaml
+FullscreenInteractive\SilverStripe\Forum\PageTypes\Forum:
+  topic_rate_limit_days: 0
+```
