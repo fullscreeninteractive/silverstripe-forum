@@ -12,6 +12,12 @@ class ForumMemberProfile extends Page
 
     private static ?string $cms_icon_class = 'font-icon-p-profile';
 
+    /**
+     * Use members' nicknames in profile URLs (e.g. profile/show/jane) rather
+     * than their UUID. Links by UUID keep working either way.
+     */
+    private static bool $friendly_urls = true;
+
     private static array $db = [
         "ProfileSubtitle" => "Varchar(200)",
         "ProfileAbstract" => "HTMLText",

@@ -145,12 +145,16 @@ class ForumMemberProfileController extends PageController
      */
     public function Member(): ?Member
     {
-        $id = $this->request->param('ID');
+        $id = $this->getRequest()->param('ID');
 
-        if (empty($id) || !is_numeric($id)) {
+        if ($id === null || $id === '') {
             return Security::getCurrentUser();
         }
 
-        return Member::get()->filter('UUID', $id)->first();
+        $id = rawurldecode((string) $id);
+
+        // Friendly URLs use the nickname; older links use the UUID
+        return Member::get()->filter('Nickname', $id)->first()
+            ?? Member::get()->filter('UUID', $id)->first();
     }
 }
