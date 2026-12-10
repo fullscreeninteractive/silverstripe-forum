@@ -4,6 +4,8 @@ namespace FullscreenInteractive\SilverStripe\Forum\Model;
 
 use Exception;
 use Psr\Log\LoggerInterface;
+use SilverStripe\Control\Controller;
+use SilverStripe\Control\Director;
 use SilverStripe\ORM\DataObject;
 use SilverStripe\Security\Member;
 use SilverStripe\Core\Injector\Injector;
@@ -19,8 +21,21 @@ class ForumThreadSubscription extends DataObject
     private static $table_name = 'ForumThreadSubscription';
 
     private static $db = [
-        "LastSent" => "Datetime"
+        "LastSent" => "Datetime",
+        "UnsubscribeKey" => "Varchar(64)",
     ];
+
+    private static $indexes = [
+        "UnsubscribeKey" => true,
+    ];
+
+    /**
+     * Whether subscribers are emailed when an existing post in the thread is
+     * edited. New replies always notify subscribers.
+     *
+     * @config
+     */
+    private static bool $notify_on_edit = true;
 
     private static $has_one = [
         "Thread" => ForumThread::class,
@@ -52,8 +67,12 @@ class ForumThreadSubscription extends DataObject
      *
      * @param Post $post The post that has just been added
      */
-    public static function notify(Post $post)
+    public static function notify(Post $post, bool $edited = false)
     {
+        if ($edited && !static::config()->get('notify_on_edit')) {
+            return;
+        }
+
         // Get all subscriptions for this thread, excluding the post author
         $list = self::get()->filter([
             'ThreadID' => $post->ThreadID
@@ -66,6 +85,7 @@ class ForumThreadSubscription extends DataObject
                 $email = ForumSubscriptionEmail::create();
                 $email->setSubscription($obj);
                 $email->setPost($post);
+                $email->setEdited($edited);
 
                 try {
                     $email->send();
@@ -74,5 +94,33 @@ class ForumThreadSubscription extends DataObject
                 }
             }
         }
+    }
+
+    protected function onBeforeWrite()
+    {
+        parent::onBeforeWrite();
+
+        if (!$this->UnsubscribeKey) {
+            $this->UnsubscribeKey = bin2hex(random_bytes(32));
+        }
+    }
+
+    /**
+     * Absolute link which removes this subscription without the member
+     * needing to be logged in (used in notification emails).
+     */
+    public function getUnsubscribeLink(): string
+    {
+        if (!$this->UnsubscribeKey) {
+            $this->write();
+        }
+
+        $link = Controller::join_links(
+            $this->Thread()->Forum()->Link('unsubscribe'),
+            $this->ThreadID,
+            '?key=' . urlencode($this->UnsubscribeKey)
+        );
+
+        return Director::absoluteURL($link);
     }
 }

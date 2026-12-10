@@ -53,3 +53,15 @@ recording IP addresses:
 FullscreenInteractive\SilverStripe\Forum\Model\Post:
   log_ip_address: false
 ```
+
+### Notifications for edited posts
+
+When a post is edited, thread subscribers receive a separate "Post edited"
+email (`email/ForumMember_TopicEditNotification.ss`) rather than the new reply
+email, and moderators get an "Edited post" subject. To stop emailing
+subscribers about edits:
+
+```yaml
+FullscreenInteractive\SilverStripe\Forum\Model\ForumThreadSubscription:
+  notify_on_edit: false
+```

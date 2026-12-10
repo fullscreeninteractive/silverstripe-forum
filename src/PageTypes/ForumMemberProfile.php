@@ -13,6 +13,11 @@ class ForumMemberProfile extends Page
     private static ?string $cms_icon_class = 'font-icon-p-profile';
 
     /**
+     * Let members delete their own account from their profile.
+     */
+    private static bool $allow_account_deletion = true;
+
+    /**
      * Use members' nicknames in profile URLs (e.g. profile/show/jane) rather
      * than their UUID. Links by UUID keep working either way.
      */

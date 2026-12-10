@@ -5,6 +5,7 @@ namespace FullscreenInteractive\SilverStripe\Forum\Form;
 use SilverStripe\Forms\FieldList;
 use SilverStripe\Forms\Form;
 use SilverStripe\Forms\FormAction;
+use SilverStripe\Forms\LiteralField;
 use FullscreenInteractive\SilverStripe\Forum\PageTypes\ForumHolder;
 use SilverStripe\Security\Member;
 use SilverStripe\Security\Security;
@@ -19,6 +20,19 @@ class ForumProfileForm extends Form
         $actions = FieldList::create([
             FormAction::create("doEditProfile", _t('ForumMemberProfile.SAVECHANGES', 'Save changes'))
         ]);
+
+        $member = Security::getCurrentUser();
+
+        if ($member && $member->canDeleteForumAccount()) {
+            $fields->push(LiteralField::create(
+                'DeleteAccountLink',
+                sprintf(
+                    '<p class="forum__delete-account"><a href="%s">%s</a></p>',
+                    $controller->Link('delete'),
+                    _t('ForumMemberProfile.DELETEACCOUNTLINK', 'Delete my account')
+                )
+            ));
+        }
 
         parent::__construct($controller, $name, $fields, $actions, $validator);
     }
