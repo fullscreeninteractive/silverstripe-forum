@@ -4,6 +4,7 @@ namespace FullscreenInteractive\SilverStripe\Forum\Tests\Extensions;
 
 use FullscreenInteractive\SilverStripe\Forum\Form\ForumDeleteAccountForm;
 use FullscreenInteractive\SilverStripe\Forum\Model\ForumThread;
+use FullscreenInteractive\SilverStripe\Forum\Model\ForumThreadReadState;
 use FullscreenInteractive\SilverStripe\Forum\Model\ForumThreadSubscription;
 use FullscreenInteractive\SilverStripe\Forum\Model\Post;
 use FullscreenInteractive\SilverStripe\Forum\PageTypes\ForumMemberProfile;
@@ -38,6 +39,7 @@ class ForumDeleteAccountTest extends SapphireTest
         $this->assertNotEmpty($postIDs, 'Fixture member has posts');
         $this->assertTrue(ForumThreadSubscription::get()->filter('MemberID', $memberID)->exists());
 
+        ForumThreadReadState::markRead($member, [$this->idFromFixture(ForumThread::class, 'Thread1')]);
         $this->logInAs($member);
 
         // Wrong password: nothing happens
@@ -49,6 +51,7 @@ class ForumDeleteAccountTest extends SapphireTest
         $this->assertNull(Member::get()->byID($memberID), 'Member is deleted');
         $this->assertNull(Security::getCurrentUser(), 'Member is logged out');
         $this->assertFalse(ForumThreadSubscription::get()->filter('MemberID', $memberID)->exists());
+        $this->assertFalse(ForumThreadReadState::get()->filter('MemberID', $memberID)->exists());
         $this->assertEquals(
             count($postIDs),
             Post::get()->filter('ID', $postIDs)->count(),

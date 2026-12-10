@@ -18,6 +18,15 @@ en:
     FORUMCREATED: 'Forum page created'
     FORUMHOLDERCREATED: 'ForumHolder page created'
     FORUMMONTHLYPOSTS: 'Forum Posts by Month'
+    FORUMTOPPOSTERS: 'Forum Top Posters by Month'
+    FORUMTOPPOSTERSDESCRIPTION: 'The members who posted the most in each month.'
+    REPORTMEMBER: Member
+    REPORTMONTH: Month
+    REPORTMONTHS: Months
+    REPORTPOSTERSPERMONTH: 'Posters per month'
+    REPORTPOSTS: Posts
+    REPORTRANK: Rank
+    UNKNOWNMEMBER: 'Unknown member'
     FORUMREPLYCONTENT: Content
     FORUMSIGNUPS: 'Forum Signups by Month'
     FORUMTHREADTITLE: 'Title'
@@ -43,6 +52,11 @@ en:
     READLOGGEDIN: 'Logged-in users'
     READNOONE: 'Nobody. Make Forum Read Only'
     REMOVE: remove
+    MARKFORUMREAD: 'Mark all topics as read'
+    UNREAD: New
+    PREVIEWHEADING: Preview
+    PREVIEWNOTE: 'This post has not been saved yet. Attachments need to be selected again before posting.'
+    PREVIEWPOST: Preview
     REPLYFORMPOST: Post
     RSSFORUM: 'Posts to the ''%s'' forum'
     RSSFORUMS: 'Posts to all forums'
@@ -96,6 +110,7 @@ en:
     SELECT: Select
     TOPICS: Topics
   ForumHolder:
+    MARKALLREAD: 'Mark all forums as read'
     DESCRIPTION: 'Generic content page'
     MEMBERLIST: 'Forum member List'
     PLURALNAME: 'Forum Holders'

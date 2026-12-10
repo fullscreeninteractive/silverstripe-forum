@@ -46,49 +46,61 @@ class ForumProfileForm extends Form
      */
     public function doEditProfile($data, $form)
     {
+        $controller = $this->getController();
         $member = Security::getCurrentUser();
-        $forumGroup = ForumHolder::getMemberGroup();
+
+        if (!$member) {
+            return Security::permissionFailure($controller);
+        }
+
         $existingMember = Member::get()->filter([
-            'Email:nocase' => $data['Email'],
+            'Email:nocase' => $data['Email'] ?? '',
             'ID:not' => $member->ID
         ])->first();
 
         if ($existingMember) {
-            $form->addErrorMessage(
-                'Blurb',
-                _t(
-                    'ForumMemberProfile.EMAILEXISTS',
-                    'Sorry, that email address already exists. Please choose another.'
-                ),
-                'bad'
+            return $this->rejectProfile(
+                $data,
+                _t('ForumMemberProfile.EMAILEXISTS', 'Sorry, that email address already exists. Please choose another.')
             );
-
-            return $this->redirectBack();
         }
 
         $nicknameCheck = Member::get()->filter([
-            'Nickname:nocase' => $data['Nickname'],
+            'Nickname:nocase' => $data['Nickname'] ?? '',
             'ID:not' => $member->ID
         ])->first();
 
         if ($nicknameCheck) {
-            $form->addErrorMessage(
-                "Blurb",
-                _t('ForumMemberProfile.NICKNAMEEXISTS', 'Sorry, that nickname already exists. Please choose another.'),
-                "bad"
+            return $this->rejectProfile(
+                $data,
+                _t('ForumMemberProfile.NICKNAMEEXISTS', 'Sorry, that nickname already exists. Please choose another.')
             );
-            return $this->redirectBack();
         }
 
         $form->saveInto($member);
         $member->write();
 
+        $forumGroup = ForumHolder::getMemberGroup();
+
         if ($forumGroup && !$member->inGroup($forumGroup)) {
             $forumGroup->Members()->add($member);
         }
 
-        $member->extend('onForumUpdateProfile', $this->request);
+        $member->extend('onForumUpdateProfile', $controller->getRequest());
 
-        return $this->controller->redirect($this->controller->Link('thanks'));
+        return $controller->redirect($controller->Link('thanks'));
+    }
+
+    /**
+     * Show an error on the form and send the member back to it.
+     */
+    protected function rejectProfile(array $data, string $message)
+    {
+        unset($data['Password']);
+
+        $this->sessionMessage($message, 'bad');
+        $this->setSessionData($data);
+
+        return $this->getController()->redirectBack();
     }
 }

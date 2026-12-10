@@ -6,7 +6,7 @@
     <% else %>
         <p>
             <a href="$ForumHolder.Link('login')" title="<%t ForumLogin_ss.LOGINEXPLICATION "Click here to login" %>"><%t ForumLogin_ss.LOGIN "Login" %></a> |
-            <a href="Security/lostpassword" title="<%t ForumLogin_ss.LOSTPASSEXPLICATION "Click here to retrieve your password" %>"><%t ForumLogin_ss.LOSTPASS "Forgot password" %></a> |
+            <a href="$ForumHolder.LostPasswordLink" title="<%t ForumLogin_ss.LOSTPASSEXPLICATION "Click here to retrieve your password" %>"><%t ForumLogin_ss.LOSTPASS "Forgot password" %></a> |
 
             <% if $ForumHolder.canRegister %>
                 <a href="{$Form.Link('register')}" title="<%t ForumLogin_ss.REGEXPLICATION "Click here to register" %>"><%t ForumLogin_ss.REGISTER "Register" %></a>
