@@ -45,6 +45,9 @@ en:
     REMOVE: remove
     MARKFORUMREAD: 'Mark all topics as read'
     UNREAD: New
+    PREVIEWHEADING: Preview
+    PREVIEWNOTE: 'This post has not been saved yet. Attachments need to be selected again before posting.'
+    PREVIEWPOST: Preview
     REPLYFORMPOST: Post
     RSSFORUM: 'Posts to the ''%s'' forum'
     RSSFORUMS: 'Posts to all forums'
