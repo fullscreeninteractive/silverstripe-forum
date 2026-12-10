@@ -2,6 +2,7 @@
 
 namespace FullscreenInteractive\SilverStripe\Forum\Extensions;
 
+use FullscreenInteractive\SilverStripe\Forum\Model\ForumThreadSubscription;
 use FullscreenInteractive\SilverStripe\Forum\Model\ForumThreadReadState;
 use FullscreenInteractive\SilverStripe\Forum\Model\Post;
 use SilverStripe\Core\Extension;
@@ -175,6 +176,57 @@ class ForumMemberExtension extends Extension
      * Checks if the current user is a moderator of the given forum by looking
      * in the moderator ID list.
      */
+    /**
+     * Whether this member may delete their own account from the forum
+     * profile. Disabled with ForumMemberProfile.allow_account_deletion, and
+     * never allowed for admins (so a site can't lose its last admin this way).
+     */
+    public function canDeleteForumAccount(): bool
+    {
+        $owner = $this->getOwner();
+
+        if (!$owner->isInDB() || !ForumMemberProfile::config()->get('allow_account_deletion')) {
+            return false;
+        }
+
+        if (Permission::checkMember($owner, 'ADMIN')) {
+            return false;
+        }
+
+        $result = true;
+        $owner->extend('updateCanDeleteForumAccount', $result);
+
+        return (bool) $result;
+    }
+
+    /**
+     * Delete this member's account. Their posts and threads are kept and shown
+     * as from an anonymous user; their subscriptions and avatar are removed.
+     */
+    public function deleteForumAccount(): void
+    {
+        $owner = $this->getOwner();
+
+        $owner->extend('onBeforeDeleteForumAccount');
+
+        foreach (ForumThreadSubscription::get()->filter('MemberID', $owner->ID) as $subscription) {
+            $subscription->delete();
+        }
+
+        foreach (ForumThreadReadState::get()->filter('MemberID', $owner->ID) as $state) {
+            $state->delete();
+        }
+
+        $avatar = $owner->Avatar();
+
+        if ($avatar && $avatar->exists()) {
+            $avatar->deleteFile();
+            $avatar->delete();
+        }
+
+        $owner->delete();
+    }
+
     /**
      * Posts older than this are treated as read: the later of when the member
      * joined and when they last used "mark all as read".
