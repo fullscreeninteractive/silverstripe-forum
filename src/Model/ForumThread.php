@@ -55,6 +55,32 @@ class ForumThread extends DataObject
     /**
      * Check if the user can create new threads and add responses
      */
+    /**
+     * Whether the thread has posts the member hasn't read yet. Always false
+     * for visitors who aren't logged in.
+     */
+    public function getIsUnread(?Member $member = null): bool
+    {
+        $member = $member ?: Security::getCurrentUser();
+
+        if (!$member || !$this->isInDB()) {
+            return false;
+        }
+
+        $lastPost = (string) ($this->LastPostDate ?: $this->Created);
+
+        if ($lastPost <= $member->getForumReadBaseline()) {
+            return false;
+        }
+
+        $lastRead = ForumThreadReadState::get()->filter([
+            'MemberID' => $member->ID,
+            'ThreadID' => $this->ID,
+        ])->first()?->LastRead;
+
+        return !$lastRead || $lastRead < $lastPost;
+    }
+
     public function canPost($member = null)
     {
         if (!$member) {

@@ -2,6 +2,7 @@
 
 namespace FullscreenInteractive\SilverStripe\Forum\PageTypes;
 
+use SilverStripe\Security\SecurityToken;
 use PageController;
 use SilverStripe\Control\RSS\RSSFeed;
 use SilverStripe\Model\List\ArrayList;
@@ -22,7 +23,8 @@ class ForumHolderController extends PageController
         'login',
         'logout',
         'search',
-        'rss'
+        'rss',
+        'markallread',
     ];
 
     public function init()
@@ -91,6 +93,38 @@ class ForumHolderController extends PageController
         $this->redirect('Security/login');
     }
 
+
+    /**
+     * Link to mark every forum as read, or null when not logged in.
+     */
+    public function MarkAllReadLink(): ?string
+    {
+        if (!Security::getCurrentUser()) {
+            return null;
+        }
+
+        return SecurityToken::inst()->addToUrl($this->Link('markallread'));
+    }
+
+    /**
+     * Mark every thread in every forum as read for the current member.
+     */
+    public function markallread()
+    {
+        $member = Security::getCurrentUser();
+
+        if (!$member) {
+            return Security::permissionFailure($this);
+        }
+
+        if (!SecurityToken::inst()->checkRequest($this->getRequest())) {
+            return $this->httpError(400);
+        }
+
+        $member->markAllForumsRead();
+
+        return $this->redirect($this->Link());
+    }
 
     public function logout()
     {
