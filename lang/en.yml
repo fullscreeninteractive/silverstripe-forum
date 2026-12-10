@@ -43,6 +43,9 @@ en:
     READLOGGEDIN: 'Logged-in users'
     READNOONE: 'Nobody. Make Forum Read Only'
     REMOVE: remove
+    PREVIEWHEADING: Preview
+    PREVIEWNOTE: 'This post has not been saved yet. Attachments need to be selected again before posting.'
+    PREVIEWPOST: Preview
     REPLYFORMPOST: Post
     RSSFORUM: 'Posts to the ''%s'' forum'
     RSSFORUMS: 'Posts to all forums'

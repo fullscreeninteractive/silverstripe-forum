@@ -268,3 +268,15 @@
   max-height: 600px;
   overflow: auto;
 }
+
+.forum__post-preview {
+  margin: 0 0 20px;
+  padding: 14px;
+  border: 1px dashed var(--color-grey, #d1d2d6);
+  background: #fafbfc;
+}
+
+.forum__post-preview-note {
+  font-size: 0.85em;
+  color: #6b7280;
+}
