@@ -1,6 +1,7 @@
-<tr class="<% if $IsSticky || $IsGlobalSticky %>forum__row--sticky<% end_if %> <% if $IsGlobalSticky %>forum__row--global-sticky<% end_if %>">
+<tr class="<% if $IsSticky || $IsGlobalSticky %>forum__row--sticky<% end_if %> <% if $IsGlobalSticky %>forum__row--global-sticky<% end_if %><% if $IsUnread %> forum__row--unread<% end_if %>">
     <td class="forum__topic">
         <a class="forum__topic-title" href="$Link">$Title</a>
+        <% if $IsUnread %><span class="forum__unread-badge"><%t Forum.UNREAD "New" %></span><% end_if %>
         <p class="forum__topic-summary">
             <%t TopicListing_ss.BY "By" %>
             <% with $FirstPost %>

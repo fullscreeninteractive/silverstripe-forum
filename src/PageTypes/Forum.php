@@ -2,6 +2,7 @@
 
 namespace FullscreenInteractive\SilverStripe\Forum\PageTypes;
 
+use SilverStripe\ORM\DataList;
 use Page;
 use SilverStripe\Forms\DropdownField;
 use SilverStripe\Forms\GridField\GridField;
@@ -359,6 +360,37 @@ class Forum extends Page
         foreach (ForumThread::get()->filter(['ForumID' => $this->ID, 'LastPostDate' => null]) as $thread) {
             $thread->syncLastPostDate();
         }
+    }
+
+    /**
+     * Threads in this forum with posts the member hasn't read.
+     */
+    public function getUnreadThreads(?Member $member = null): DataList
+    {
+        $member = $member ?: Security::getCurrentUser();
+
+        if (!$member) {
+            return ForumThread::get()->filter('ID', 0);
+        }
+
+        return ForumThread::get()
+            ->filter([
+                'ForumID' => $this->ID,
+                'LastPostDate:GreaterThan' => $member->getForumReadBaseline(),
+            ])
+            ->where([
+                'NOT EXISTS (SELECT 1 FROM "ForumThreadReadState" WHERE "ForumThreadReadState"."ThreadID" = "ForumThread"."ID"'
+                . ' AND "ForumThreadReadState"."MemberID" = ?'
+                . ' AND "ForumThreadReadState"."LastRead" >= "ForumThread"."LastPostDate")' => $member->ID,
+            ]);
+    }
+
+    /**
+     * Whether this forum has threads with posts the member hasn't read.
+     */
+    public function getHasUnread(?Member $member = null): bool
+    {
+        return $this->getUnreadThreads($member)->exists();
     }
 
     /**

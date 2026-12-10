@@ -1,6 +1,7 @@
-<tr>
+<tr<% if $HasUnread %> class="forum__row--unread"<% end_if %>>
     <td>
         <a class="forum__topic-title" href="$Link">$Title</a>
+        <% if $HasUnread %><span class="forum__unread-badge"><%t Forum.UNREAD "New" %></span><% end_if %>
         <% if $Content || $Moderators %>
             <div class="forum__summary">
                 <p>$Content.LimitCharacters(80)</p>

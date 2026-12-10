@@ -43,6 +43,8 @@ en:
     READLOGGEDIN: 'Logged-in users'
     READNOONE: 'Nobody. Make Forum Read Only'
     REMOVE: remove
+    MARKFORUMREAD: 'Mark all topics as read'
+    UNREAD: New
     PREVIEWHEADING: Preview
     PREVIEWNOTE: 'This post has not been saved yet. Attachments need to be selected again before posting.'
     PREVIEWPOST: Preview
@@ -99,6 +101,7 @@ en:
     SELECT: Select
     TOPICS: Topics
   ForumHolder:
+    MARKALLREAD: 'Mark all forums as read'
     DESCRIPTION: 'Generic content page'
     MEMBERLIST: 'Forum member List'
     PLURALNAME: 'Forum Holders'

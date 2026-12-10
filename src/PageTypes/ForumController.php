@@ -2,6 +2,7 @@
 
 namespace FullscreenInteractive\SilverStripe\Forum\PageTypes;
 
+use FullscreenInteractive\SilverStripe\Forum\Model\ForumThreadReadState;
 use FullscreenInteractive\SilverStripe\Forum\Email\ForumNotifyModeratorEmail;
 use FullscreenInteractive\SilverStripe\Forum\Form\AdminActionsForm;
 use FullscreenInteractive\SilverStripe\Forum\Form\PostMessageForm;
@@ -48,7 +49,8 @@ class ForumController extends PageController
         'unsubscribe',
         'rss',
         'ban',
-        'ghost'
+        'ghost',
+        'markread',
     ];
 
 
@@ -363,6 +365,39 @@ class ForumController extends PageController
     /**
      * Send email to moderators notifying them the thread has been created or post added/edited.
      */
+    /**
+     * Link to mark every thread in this forum as read, or null when not
+     * logged in.
+     */
+    public function MarkReadLink(): ?string
+    {
+        if (!Security::getCurrentUser()) {
+            return null;
+        }
+
+        return SecurityToken::inst()->addToUrl($this->Link('markread'));
+    }
+
+    /**
+     * Mark every thread in this forum as read for the current member.
+     */
+    public function markread()
+    {
+        $member = Security::getCurrentUser();
+
+        if (!$member) {
+            return Security::permissionFailure($this);
+        }
+
+        if (!SecurityToken::inst()->checkRequest($this->getRequest())) {
+            return $this->httpError(400);
+        }
+
+        ForumThreadReadState::markRead($member, $this->data()->getUnreadThreads($member)->column('ID'));
+
+        return $this->redirect($this->Link());
+    }
+
     public function notifyModerators(Post $post, ForumThread $thread, bool $startingThread = false)
     {
         $moderators = $this->Moderators();
@@ -460,9 +495,13 @@ class ForumController extends PageController
         }
 
         $thread->incNumViews();
+
+        if ($member = Security::getCurrentUser()) {
+            ForumThreadReadState::markRead($member, [$thread->ID]);
+        }
         $posts = sprintf(_t('Forum.POSTTOTOPIC', "Posts to the %s topic"), $thread->Title);
 
-        RSSFeed::linkToFeed($this->Link("rss") . '/thread/' . (int) $this->urlParams['ID'], $posts);
+        RSSFeed::linkToFeed($this->Link("rss") . '/thread/' . (int) $thread->ID, $posts);
 
         return [
             'Thread' => $thread,
